@@ -6,6 +6,8 @@ import os
 import shutil
 import tempfile
 
+from traceratops.core.build_matrix import BuildMatrix
+
 from core.data_manager import extract_files
 
 # sys.path.append("..")
@@ -129,13 +131,21 @@ def test_build_traces():
         assert compare_ecsv_files(tmp_file, out_file, columns_to_remove=["Trace_ID"])
 
 
-def test_build_matrix():
+def test_build_matrix(tmp_path, monkeypatch):
     """Check build_matrix"""
-    main(["-F", tmp_traces_inputs, "-C", "build_matrix"])
-    tmp_builds_pwd_matrix = os.path.join(tmp_traces_inputs, "buildsPWDmatrix/data")
-    out_builds_pwd_matrix = (
-        "pyhim-small-dataset/resources/traces_dataset/OUT/build_matrix/data"
+    # This test checks the saved matrices and barcode list.
+    monkeypatch.setattr(BuildMatrix, "plots_all_matrices", lambda self, prefix: None)
+    traces_dataset = "pyhim-small-dataset/resources/traces_dataset"
+    shutil.copyfile(
+        f"{traces_dataset}/IN/parameters.json", tmp_path / "parameters.json"
     )
+    tmp_builds_pwd_matrix = tmp_path / "buildsPWDmatrix/data"
+    shutil.copytree(
+        f"{traces_dataset}/OUT/build_traces/data",
+        tmp_builds_pwd_matrix,
+    )
+    main(["-F", str(tmp_path), "-C", "build_matrix"])
+    out_builds_pwd_matrix = f"{traces_dataset}/OUT/build_matrix/data"
     out_files = extract_files(out_builds_pwd_matrix)
     assert len(out_files) > 0
     for _, short_filename, extension in out_files:
