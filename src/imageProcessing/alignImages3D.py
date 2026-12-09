@@ -488,8 +488,6 @@ def _align_fiducials_3d_file(
 
     # applies XY shift to 3D stack
     # ----------------------------
-    print_log(f"$ shift values that will be applied = {shift}")
-
     # reinterpolate second file in XY or XYZ using dictionary to get rough alignment
     images.append(
         apply_xy_shift_3d_images(

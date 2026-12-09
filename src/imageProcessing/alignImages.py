@@ -1031,6 +1031,7 @@ def apply_xy_shift_3d_images(image, shift, parallel_execution=True, z_binning=1)
                 raise ValueError(
                     f"Shift for 3D image must have 2 or 3 values, got {shift_array.size}."
                 )
+            print_log(f"$ shift values that will be applied = {shift_3d}")
             output = shift_image(image, shift_3d)
 
         else:
