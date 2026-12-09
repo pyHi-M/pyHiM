@@ -5,7 +5,8 @@ set -euo pipefail
 # User settings
 # -----------------------------
 
-REPO_DIR="${HOME}/Repositories"
+PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(dirname -- "${PYHIM_DIR}")"
 PYTHON_VERSION="3.9"
 
 # -----------------------------
@@ -21,29 +22,10 @@ else
 fi
 
 # -----------------------------
-# Clone repositories
-# -----------------------------
-
-mkdir -p "${REPO_DIR}"
-cd "${REPO_DIR}"
-
-if [ ! -d "pyHiM" ]; then
-    git clone https://github.com/pyHi-M/pyHiM.git
-else
-    echo "pyHiM repository already exists."
-fi
-
-if [ ! -d "traceratops" ]; then
-    git clone https://github.com/pyHi-M/traceratops.git
-else
-    echo "traceratops repository already exists."
-fi
-
-# -----------------------------
 # Create fresh uv environment
 # -----------------------------
 
-cd "${REPO_DIR}/pyHiM"
+cd "${PYHIM_DIR}"
 
 if [ -d ".venv" ]; then
     echo "Removing existing .venv..."
@@ -74,7 +56,7 @@ uv pip install \
     "tifffile==2024.8.30" \
     "pillow==11.1.0" \
     "matplotlib" \
-    "pytest==8.3.5"
+    "pytest==8.4.2"
 
 uv pip install \
     "csbdeep==0.8.1" \
@@ -97,8 +79,8 @@ uv pip install \
 # Install traceratops and pyHiM
 # -----------------------------
 
-uv pip install -e "${REPO_DIR}/traceratops"
-uv pip install -e "${REPO_DIR}/pyHiM"
+# traceratops 2.0 requires Python 3.11 or newer.
+uv pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" -e "${PYHIM_DIR}"
 
 # -----------------------------
 # Clone apiFISH
@@ -122,10 +104,10 @@ git checkout development
 echo ""
 echo "Add this to your ~/.bashrc if pyHiM.py is not found:"
 echo ""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src\""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src/toolbox/file_handling\""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src/postProcessing\""
-echo "export PYTHONPATH=\"\$PYTHONPATH:${REPO_DIR}/pyHiM/src\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/toolbox/file_handling\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/postProcessing\""
+echo "export PYTHONPATH=\"\$PYTHONPATH:${PYHIM_DIR}/src\""
 echo "export PYTHONPATH=\"\$PYTHONPATH:${REPO_DIR}/apiFISH\""
 echo "export MPLBACKEND=agg"
 echo ""
@@ -141,7 +123,7 @@ python -c "import pkg_resources; print('pkg_resources OK')"
 echo ""
 echo "Installation complete."
 echo "Activate with:"
-echo "source ${REPO_DIR}/pyHiM/.venv/bin/activate"
+echo "source \"${PYHIM_DIR}/.venv/bin/activate\""
 echo ""
 echo "Test pyHiM with:"
-echo "python ${REPO_DIR}/pyHiM/src/pyHiM.py --help"
+echo "python \"${PYHIM_DIR}/src/pyHiM.py\" --help"

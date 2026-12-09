@@ -1,0 +1,3 @@
+[submodule "pyhim-small-dataset"]
+	path = pyhim-small-dataset
+	url = https://github.com/pyHi-M/pyhim-small-dataset.git
