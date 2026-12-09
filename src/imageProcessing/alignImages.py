@@ -996,21 +996,21 @@ def apply_registrations_to_current_folder(
 # =============================================================================
 
 
-def apply_xy_shift_3d_images(image, shift, parallel_execution=True):
+def apply_xy_shift_3d_images(image, shift, parallel_execution=True, z_binning=1):
     """Applies a rigid shift to 2D or 3D images.
+    z_binning
+        For 3D images, accepted shift orders are:
+        - (y, x): interpreted as XY-only shift with z=0
+        - (z, y, x): interpreted as full 3D shift
 
-    For 3D images, accepted shift orders are:
-    - (y, x): interpreted as XY-only shift with z=0
-    - (z, y, x): interpreted as full 3D shift
+        Parameters
+        ----------
+        images : 3D numpy array
+            image to process.
 
-    Parameters
-    ----------
-    images : 3D numpy array
-        image to process.
-
-    Returns
-    -------
-    shifted 3D image.
+        Returns
+        -------
+        shifted 3D image.
 
     """
     client = try_get_client() if parallel_execution else None
@@ -1026,6 +1026,7 @@ def apply_xy_shift_3d_images(image, shift, parallel_execution=True):
                 shift_3d = np.array([0, shift_array[0], shift_array[1]])
             elif shift_array.size == 3:
                 shift_3d = shift_array
+                shift_3d[0] = shift_array[0] / z_binning
             else:
                 raise ValueError(
                     f"Shift for 3D image must have 2 or 3 values, got {shift_array.size}."

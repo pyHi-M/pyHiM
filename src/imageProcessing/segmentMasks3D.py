@@ -125,6 +125,7 @@ class Mask3D:
             if label != reference_fiducial:
                 shift_arr = np.asarray(shift)
                 if shift_arr.size >= 3:
+                    shift_arr[0] = shift_arr[0] / acq_params.zBinning
                     print_log(
                         f"$ Applies shift (z,x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}, {shift_arr[2]:.2f}]"
                     )

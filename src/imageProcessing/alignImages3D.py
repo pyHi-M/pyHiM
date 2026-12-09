@@ -493,7 +493,7 @@ def _align_fiducials_3d_file(
     # reinterpolate second file in XY or XYZ using dictionary to get rough alignment
     images.append(
         apply_xy_shift_3d_images(
-            image_3d, shift, parallel_execution=inner_parallel_loop
+            image_3d, shift, parallel_execution=inner_parallel_loop, z_binning=z_binning
         )
     )
 
