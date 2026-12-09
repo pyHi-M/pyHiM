@@ -6,6 +6,13 @@ Check the non regression of Localize3D feature"""
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
+from PIL import Image
+from scipy.optimize import linear_sum_assignment
+from scipy.spatial.distance import cdist
 
 from core.data_manager import extract_files
 
@@ -62,8 +69,63 @@ def template_test_localize_3d(mode: str):
             raise ValueError(f"Extension file UNRECOGNIZED: {filepath}")
 
 
-def test_full_stack_stardist():
-    template_test_localize_3d("full_stack_stardist")
+def test_full_stack_stardist(tmp_path):
+    inputs = tmp_path / "full_stack_stardist"
+    shutil.copytree("pyhim-small-dataset/localize_3d/IN/full_stack_stardist", inputs)
+    main(["-F", str(inputs), "-C", "localize_3d"])
+
+    output = inputs / "localize_3d"
+    spots = Table.read(
+        output / "data/segmentedObjects_3D_barcode.ecsv", format="ascii.ecsv"
+    )
+    fixture = Path(__file__).with_name("fixtures") / "localize_3d"
+    reference = Table.read(fixture / "full_stack_stardist_centroids.ecsv")
+    assert spots.colnames == [
+        "Buid",
+        "ROI #",
+        "CellID #",
+        "Barcode #",
+        "id",
+        "zcentroid",
+        "xcentroid",
+        "ycentroid",
+        "snr",
+        "spot_pixel_percentage",
+        "skew",
+        "patch_size",
+        "object_class",
+        "mean_intensity",
+        "flux",
+        "roundness",
+    ]
+    assert len(spots) == len(reference)
+
+    # Match spots one-to-one within each ROI and barcode to ignore output order.
+    for group in reference.group_by(["ROI #", "Barcode #"]).groups:
+        roi, barcode = group["ROI #"][0], group["Barcode #"][0]
+        selected = spots[(spots["ROI #"] == roi) & (spots["Barcode #"] == barcode)]
+        assert len(selected) == len(group), f"ROI {roi}, barcode {barcode}"
+
+        axes = ["zcentroid", "xcentroid", "ycentroid"]
+        actual = np.column_stack([selected[axis] for axis in axes])
+        expected = np.column_stack([group[axis] for axis in axes])
+        actual_order, expected_order = linear_sum_assignment(cdist(actual, expected))
+        np.testing.assert_allclose(
+            actual[actual_order],
+            expected[expected_order],
+            rtol=0,
+            atol=0.1,
+            err_msg=f"Centroids for ROI {roi}, barcode {barcode}",
+        )
+
+    plots = {path.name for path in output.glob("*.png")}
+    assert plots == {
+        f"{path.name}_3DimageNlocalizations.png" for path in inputs.glob("*.tif")
+    }
+    for name in plots:
+        with Image.open(output / name) as plot:
+            assert plot.format == "PNG"
+            plot.verify()
 
 
 def test_reduce_planes_stardist():
