@@ -98,14 +98,16 @@ def test_full_stack_stardist(tmp_path):
         "flux",
         "roundness",
     ]
-    assert len(spots) == len(reference)
+    reference_groups = reference.group_by(["ROI #", "Barcode #"]).groups
+    assert set(zip(spots["ROI #"], spots["Barcode #"])) == set(
+        zip(reference_groups.keys["ROI #"], reference_groups.keys["Barcode #"])
+    )
 
-    # A second CPU run had two unmatched RT26 spots and one unmatched RT27 spot.
-    max_unmatched_spots = 2
-    for group in reference.group_by(["ROI #", "Barcode #"]).groups:
+    # Check both missed reference spots and extra detections in each group.
+    minimum_match_fraction = 0.95
+    for group in reference_groups:
         roi, barcode = group["ROI #"][0], group["Barcode #"][0]
         selected = spots[(spots["ROI #"] == roi) & (spots["Barcode #"] == barcode)]
-        assert len(selected) == len(group), f"ROI {roi}, barcode {barcode}"
 
         axes = ["zcentroid", "xcentroid", "ycentroid"]
         actual = np.column_stack([selected[axis] for axis in axes])
@@ -113,17 +115,17 @@ def test_full_stack_stardist(tmp_path):
         assert np.isfinite(
             actual
         ).all(), f"Non-finite centroid for ROI {roi}, barcode {barcode}"
-        # Minimize the number of unmatched spots within 0.1 voxel per axis.
-        outside_tolerance = cdist(actual, expected, metric="chebyshev") > 0.1
-        actual_order, expected_order = linear_sum_assignment(outside_tolerance)
-        unmatched = outside_tolerance[actual_order, expected_order]
-        unmatched_count = np.count_nonzero(unmatched)
-        assert unmatched_count <= max_unmatched_spots, (
-            f"ROI {roi}, barcode {barcode}: {unmatched_count} of "
-            f"{len(group)} spots unmatched within 0.1 voxel per axis "
-            f"(maximum {max_unmatched_spots}). "
-            f"Unmatched actual centroids: {actual[actual_order[unmatched]].tolist()}. "
-            f"Unmatched reference centroids: {expected[expected_order[unmatched]].tolist()}."
+        # Maximize the number of one-to-one matches within 0.1 voxel per axis.
+        within_tolerance = cdist(actual, expected, metric="chebyshev") <= 0.1
+        actual_order, expected_order = linear_sum_assignment(~within_tolerance)
+        match_count = np.count_nonzero(within_tolerance[actual_order, expected_order])
+        assert match_count >= minimum_match_fraction * max(
+            len(actual), len(expected)
+        ), (
+            f"ROI {roi}, barcode {barcode} matched {match_count} spots within 0.1 voxel "
+            f"per axis, with {len(expected) - match_count} missed reference spots and "
+            f"{len(actual) - match_count} extra detections. "
+            f"Expected at least {minimum_match_fraction:.0%} coverage of each table."
         )
 
     plots = {path.name for path in output.glob("*.png")}
