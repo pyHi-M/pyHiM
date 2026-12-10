@@ -741,9 +741,14 @@ class Params:
         if "segmentation" in sections:
             print_section("segmentedObjects")
             # pylint: disable=no-member
-            self.segmentation = SegmentationParams.from_dict(
-                labelled_dict["segmentedObjects"]
-            )
+            segmentation_dict = dict(labelled_dict["segmentedObjects"])
+            # Older parameter files used the misspelled "tesselation" key.
+            # Preserve explicit False and prefer the current spelling if both exist.
+            if "tesselation" in segmentation_dict:
+                segmentation_dict.setdefault(
+                    "tessellation", segmentation_dict.pop("tesselation")
+                )
+            self.segmentation = SegmentationParams.from_dict(segmentation_dict)
         if "matrix" in sections:
             print_section("buildsPWDmatrix")
             # pylint: disable=no-member
