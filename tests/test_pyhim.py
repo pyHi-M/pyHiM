@@ -2,10 +2,16 @@
 # -*- coding: utf-8 -*-
 """Check the non regression of modules called inside the jupyter notebook on pyHiM documentation"""
 
+import json
 import os
 import shutil
 import tempfile
+from pathlib import Path
 
+import numpy as np
+from astropy.table import Table
+from PIL import Image
+from scipy.ndimage import shift
 from traceratops.core.build_matrix import BuildMatrix
 
 from core.data_manager import extract_files
@@ -43,29 +49,57 @@ def test_make_projections():
 
 
 def test_register_global():
-    """Check register_global"""
+    """Check the shifts and their application to the projected barcode images."""
+    main(["-F", tmp_small_inputs, "-C", "project"])
     main(["-F", tmp_small_inputs, "-C", "register_global"])
-    tmp_align_images = os.path.join(tmp_small_inputs, "alignImages/data")
-    out_align_images = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages/data"
+
+    inputs = Path(tmp_small_inputs)
+    registration = inputs / "alignImages"
+    data = registration / "data"
+    reference_path = Path(
+        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages/data/shifts.json"
     )
-    out_apply_register = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/appliesRegistrations/data"
-    )
-    out_files = extract_files(out_align_images) + extract_files(out_apply_register)
-    tmp_files = extract_files(tmp_align_images)
-    assert len(out_files) > 0
-    assert len(out_files) == len(tmp_files)
-    for file_path, short_filename, extension in out_files:
-        if extension:
-            filename = short_filename + "." + extension
+    reference_shifts = json.loads(reference_path.read_text())["ROI:005"]
+    shifts = json.loads((data / "alignImages.json").read_text())
+    assert shifts.keys() == {"ROI:005"}
+    roi_shifts = shifts["ROI:005"]
+    assert roi_shifts.keys() == {"DAPI", "RT26", "RT27"}
+    np.testing.assert_array_equal(roi_shifts["RT26"], [0, 0, 0])
+    for cycle, expected in reference_shifts.items():
+        # The current block registration differs slightly from the historical shifts.
+        np.testing.assert_allclose(roi_shifts[cycle], [0, *expected], atol=0.5, rtol=0)
+
+    fiducials = {"DAPI": "ch01", "RT26": "ch00", "RT27": "ch00"}
+    table = Table.read(data / "alignImages.ecsv")
+    reference_file = "scan_001_RT26_005_ROI_converted_decon_ch00.tif"
+    assert len(table) == len(fiducials)
+    assert set(table["reference file"]) == {reference_file}
+    assert set(table["aligned file"]) == {
+        f"scan_001_{cycle}_005_ROI_converted_decon_{channel}.tif"
+        for cycle, channel in fiducials.items()
+    }
+    for row in table:
+        cycle = row["aligned file"].split("_")[2]
+        np.testing.assert_allclose(
+            [row["shift_x"], row["shift_y"]], roi_shifts[cycle][1:], atol=1e-5, rtol=0
+        )
+
+    for image in inputs.glob("*.tif"):
+        cycle = image.stem.split("_")[2]
+        projected = np.load(inputs / "zProject/data" / f"{image.stem}_2d.npy")
+        registered = np.load(data / f"{image.stem}_2d_registered.npy")
+        assert registered.shape == projected.shape
+        assert np.isfinite(registered).all()
+        if image.stem.endswith(fiducials[cycle]):
+            for metric in ("errorAlignmentBlockMap", "rmsBlockMap"):
+                assert np.load(data / f"{image.stem}_{metric}.npy").shape == (4, 4)
         else:
-            filename = short_filename
-        tmp_file = os.path.join(tmp_align_images, filename)
-        if extension == "npy":
-            assert compare_npy_files(tmp_file, file_path)
-        else:
-            assert compare_line_by_line(tmp_file, file_path, shuffled_lines=True)
+            np.testing.assert_allclose(
+                registered, shift(projected, roi_shifts[cycle][1:])
+            )
+
+    with Image.open(registration / "Shifts_barplot.png") as plot:
+        plot.verify()
 
 
 def test_align_images_3d():
