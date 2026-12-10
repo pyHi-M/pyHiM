@@ -273,8 +273,8 @@ def _average_z_planes(image_3d, z_range):
     output = np.zeros((len(z_range), image_3d.shape[1], image_3d.shape[2]))
     for i, index in enumerate(z_range):
         average = (
-            image_3d[index, :, :].astype(np.float)
-            + image_3d[index + 1, :, :].astype(np.float)
+            image_3d[index, :, :].astype(float)
+            + image_3d[index + 1, :, :].astype(float)
         ) / 2
         output[i, :, :] = average.astype(np.uint16)
 

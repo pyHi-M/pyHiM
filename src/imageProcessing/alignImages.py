@@ -31,7 +31,7 @@ import pandas as pd
 from astropy.stats import SigmaClip
 from astropy.table import Table
 from numpy import linalg as LA
-from photutils import Background2D, MedianBackground
+from photutils.background import Background2D, MedianBackground
 from scipy.ndimage import shift as shift_image
 from skimage import exposure, measure
 from skimage.exposure import match_histograms
