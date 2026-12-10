@@ -118,20 +118,31 @@ def test_align_images_3d():
         assert compare_line_by_line(tmp_file, out_file, shuffled_lines=True)
 
 
-def test_segment_masks_3d():
-    """Check mask_3d"""
-    main(["-F", tmp_small_inputs, "-C", "mask_3d"])
-    tmp_segmented_objects = os.path.join(tmp_small_inputs, "segmentedObjects/data")
-    out_segmented_objects = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/segmentMasks3D/data"
+def test_segment_masks_3d(tmp_path):
+    """Check the registered 3D mask regions against the reference volume."""
+    dataset = Path("pyhim-small-dataset/resources/small_dataset")
+    inputs = tmp_path / "inputs"
+    shutil.copytree(dataset / "IN", inputs)
+    shifts = inputs / "alignImages/data"
+    shifts.mkdir(parents=True)
+    shutil.copyfile(
+        dataset / "OUT/alignImages/data/shifts.json", shifts / "alignImages.json"
     )
-    out_files = extract_files(out_segmented_objects)
-    assert len(out_files) > 0
-    for _, short_filename, extension in out_files:
-        filename = short_filename + "." + extension
-        tmp_file = os.path.join(tmp_segmented_objects, filename)
-        out_file = os.path.join(out_segmented_objects, filename)
-        assert compare_npy_files(tmp_file, out_file)
+    main(["-F", str(inputs), "-C", "mask_3d"])
+
+    filename = "scan_001_DAPI_005_ROI_converted_decon_ch00_3Dmasks.npy"
+    actual = np.load(inputs / "segmentedObjects/data" / filename)
+    reference = np.load(dataset / "OUT/segmentMasks3D/data" / filename)
+    assert actual.shape == reference.shape
+    np.testing.assert_array_equal(actual == 0, reference == 0)
+
+    # Region IDs can be assigned in a different order. Compare their voxel sets.
+    actual_labels, first_voxels = np.unique(actual, return_index=True)
+    reference_labels = reference.ravel()[first_voxels]
+    assert len(np.unique(reference_labels)) == len(actual_labels)
+    np.testing.assert_array_equal(
+        reference_labels[np.searchsorted(actual_labels, actual)], reference
+    )
 
 
 # TODO: Find a way to test this module
