@@ -12,7 +12,7 @@ import numpy as np
 from astropy.stats import SigmaClip
 from astropy.visualization import SqrtStretch, simple_norm
 from astropy.visualization.mpl_normalize import ImageNormalize
-from photutils import Background2D, MedianBackground
+from photutils.background import Background2D, MedianBackground
 from skimage import exposure, io
 from tqdm import trange
 from tqdm.auto import tqdm

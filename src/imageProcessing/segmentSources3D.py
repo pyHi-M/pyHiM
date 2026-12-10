@@ -652,12 +652,7 @@ def get_mask_properties(
 
     if len(properties) > 0:
         # selects n_tolerance brightest spots and keeps only these for further processing
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak0 = [x.max_intensity for x in properties]
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak0 = [x.intensity_max for x in properties]
+        peak0 = [region.intensity_max for region in properties]
 
         peak_list = peak0.copy()
         peak_list.sort()
@@ -671,41 +666,19 @@ def get_mask_properties(
         selection = list(np.nonzero(peak0 > highest_peak_value)[0])
 
         # attributes properties using the brightests spots selected
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak = [properties[x].max_intensity for x in selection]
-            centroids = [properties[x].weighted_centroid for x in selection]
-            sharpness = [
-                float(properties[x].filled_area / properties[x].bbox_area)
-                for x in selection
-            ]
-            roundness1 = [properties[x].equivalent_diameter for x in selection]
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak = [properties[x].intensity_max for x in selection]
-            centroids = [properties[x].centroid_weighted for x in selection]
-            sharpness = [
-                float(properties[x].area_filled / properties[x].area_bbox)
-                for x in selection
-            ]
-            roundness1 = [properties[x].equivalent_diameter_area for x in selection]
+        peak = [peak0[x] for x in selection]
+        centroids = [properties[x].centroid_weighted for x in selection]
+        sharpness = [
+            float(properties[x].area_filled / properties[x].area_bbox)
+            for x in selection
+        ]
+        roundness1 = [properties[x].equivalent_diameter_area for x in selection]
 
         roundness2 = [properties[x].extent for x in selection]
         npix = [properties[x].area for x in selection]
         sky = [0.0 for x in selection]
 
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak = [properties[x].max_intensity for x in selection]
-            flux = [
-                100 * properties[x].max_intensity / threshold for x in selection
-            ]  # peak intensity over t$
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak = [properties[x].intensity_max for x in selection]
-            flux = [
-                100 * properties[x].intensity_max / threshold for x in selection
-            ]  # peak intensity$
+        flux = [100 * value / threshold for value in peak]
 
         mag = [-2.5 * np.log10(x) for x in flux]  # -2.5 log10(flux)
 
@@ -748,7 +721,7 @@ def _safe_region_axis_lengths(region):
     """
 
     try:
-        minor_axis = region.minor_axis_length
+        minor_axis = region.axis_minor_length
     except ValueError:
         print_log(
             f"$ Warning: could not compute minor axis length for label "
@@ -758,7 +731,7 @@ def _safe_region_axis_lengths(region):
         minor_axis = 0
 
     try:
-        major_axis = region.major_axis_length
+        major_axis = region.axis_major_length
     except ValueError:
         print_log(
             f"$ Warning: could not compute major axis length for label "
@@ -814,10 +787,7 @@ def get_mask_properties_advanced(segmented_image_3d, image_3d_aligned):
             rows=[],
         )
 
-    try:
-        centroids = [p.weighted_centroid for p in properties]
-    except AttributeError:
-        centroids = [p.centroid_weighted for p in properties]
+    centroids = [region.centroid_weighted for region in properties]
 
     bbox = [p.bbox for p in properties]
     area = [p.area for p in properties]

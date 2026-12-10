@@ -31,7 +31,7 @@ import pandas as pd
 from astropy.stats import SigmaClip
 from astropy.table import Table
 from numpy import linalg as LA
-from photutils import Background2D, MedianBackground
+from photutils.background import Background2D, MedianBackground
 from scipy.ndimage import shift as shift_image
 from skimage import exposure, measure
 from skimage.exposure import match_histograms
@@ -969,7 +969,9 @@ def apply_registrations_to_current_folder(
     # generates shifts plot
     table_plot = prepare_table_from_json(dict_shifts)
     reference_number = params.referenceFiducial
-    output_path_plot = os.path.join(data_path, "register_global", "Shifts_barplot.png")
+    output_path_plot = os.path.join(
+        data_path, params.register_global_folder, "Shifts_barplot.png"
+    )
     generate_shift_plot(table_plot, reference_number, output_path_plot)
 
     # generates lists of files to process
