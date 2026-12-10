@@ -300,6 +300,10 @@ class Localize3D:
                 print_log(
                     f"$ Applies shift (x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}]"
                 )
+
+            # Convert back to original format after modification
+            shift = shift_arr.tolist()  # or tuple(shift_arr)
+
             image_3d_aligned = apply_xy_shift_3d_images(
                 image_3d, shift, parallel_execution=self.inner_parallel_loop
             )
