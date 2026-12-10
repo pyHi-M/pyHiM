@@ -154,10 +154,20 @@ def test_segment_masks_3d():
 #         assert compare_ecsv_files(tmp_file, out_file,columns_to_remove= ["Buid","id"], shuffled_lines=True)
 
 
-def test_build_traces():
-    """Check build_traces"""
-    main(["-F", tmp_traces_inputs, "-C", "build_traces"])
-    tmp_builds_pwd_matrix = os.path.join(tmp_traces_inputs, "buildsPWDmatrix/data")
+def test_build_traces(tmp_path, monkeypatch):
+    """Check build_traces using the current ECSV localization filename."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/resources/traces_dataset/IN", inputs)
+    # The external dataset predates the localization filename migration.
+    legacy_table = inputs / "segmentedObjects/data/segmentedObjects_3D_barcode.dat"
+    legacy_table.rename(legacy_table.with_suffix(".ecsv"))
+    # This test checks trace tables; avoid rendering thousands of diagnostic traces.
+    monkeypatch.setattr(
+        "matrixOperations.build_traces.ChromatinTraceTable.plots_traces",
+        lambda *args, **kwargs: None,
+    )
+    main(["-F", str(inputs), "-C", "build_traces"])
+    tmp_builds_pwd_matrix = inputs / "buildsPWDmatrix" / "data"
     out_builds_pwd_matrix = (
         "pyhim-small-dataset/resources/traces_dataset/OUT/build_traces/data"
     )
@@ -168,6 +178,17 @@ def test_build_traces():
         tmp_file = os.path.join(tmp_builds_pwd_matrix, filename)
         out_file = os.path.join(out_builds_pwd_matrix, filename)
         assert compare_ecsv_files(tmp_file, out_file, columns_to_remove=["Trace_ID"])
+        # UUIDs vary, but the partition of spots into traces must stay identical.
+        memberships = []
+        for path in (tmp_file, out_file):
+            table = Table.read(path, format="ascii.ecsv")
+            memberships.append(
+                sorted(
+                    tuple(sorted(group["Spot_ID"]))
+                    for group in table.group_by("Trace_ID").groups
+                )
+            )
+        assert memberships[0] == memberships[1]
 
 
 def test_build_matrix():
