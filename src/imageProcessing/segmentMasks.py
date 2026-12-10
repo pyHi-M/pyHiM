@@ -370,7 +370,7 @@ def tessellate_masks(segm_deblend):
             idx_vor_region
         ]  # list of indices of the Voronoi vertices
 
-        vertices = np.full((len(idx_vor_vertices), 2), np.NaN)
+        vertices = np.full((len(idx_vor_vertices), 2), np.nan)
         drop_vert = False
         # pylint: disable-next=consider-using-enumerate
         for i in range(len(idx_vor_vertices)):

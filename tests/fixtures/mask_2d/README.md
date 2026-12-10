@@ -12,3 +12,13 @@ applied. The external reference contains 26 regions and matches Photutils 1.1
 pixel for pixel after this setting is honored. Photutils 1.11 produces 29
 regions with the same segmentation code and parameters. This fixture records
 that current behavior; the test checks every label pixel exactly.
+
+`inhomogeneous_tesselation/scan_001_DAPI_005_ROI_converted_decon_ch00_Masks.npz`
+contains the corresponding tessellated label image, also under `mask`. Both
+inhomogeneous modes use identical registered input pixels and segmentation
+parameters; this mode enables `tesselation: true`. Its reference is derived by
+applying `tessellate_masks` to the validated 29-region non-tessellated fixture.
+As a compatibility check, applying the same tessellation function to the old
+26-region mask reproduces the external tessellation reference pixel for pixel.
+The current fixture contains 29 regions and 164017 foreground pixels; the test
+compares the full label image exactly.

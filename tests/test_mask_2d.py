@@ -47,7 +47,7 @@ def template_test_mask_2d(mode: str):
         out_file = os.path.join(reference_outputs, filename)
         assert os.path.exists(out_file)
         if extension == "npy":
-            if mode == "inhomogeneous_only":
+            if mode in ("inhomogeneous_only", "inhomogeneous_tesselation"):
                 # The external reference uses Photutils 1.1 segmentation.
                 reference = (
                     Path(__file__).parent
