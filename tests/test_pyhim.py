@@ -176,6 +176,11 @@ def test_build_traces():
         assert compare_ecsv_files(tmp_file, out_file, columns_to_remove=["Trace_ID"])
 
 
+def _sorted_trace_planes(matrix):
+    planes = np.moveaxis(matrix, -1, 0).reshape(matrix.shape[-1], -1)
+    return planes[np.lexsort(planes.T)]
+
+
 def test_build_matrix(tmp_path, monkeypatch):
     """Check build_matrix"""
     # This test checks the saved matrices and barcode list.
@@ -197,7 +202,20 @@ def test_build_matrix(tmp_path, monkeypatch):
         filename = short_filename + "." + extension
         tmp_file = os.path.join(tmp_builds_pwd_matrix, filename)
         out_file = os.path.join(out_builds_pwd_matrix, filename)
-        if extension == "npy":
-            assert compare_npy_files(tmp_file, out_file, shuffled_plans=True)
+        if filename.endswith("_PWDscMatrix.npy"):
+            actual = np.load(tmp_file)
+            expected = np.load(out_file)
+            assert actual.shape == expected.shape
+            # Trace order is incidental, but each plane and its multiplicity matter.
+            np.testing.assert_allclose(
+                _sorted_trace_planes(actual),
+                _sorted_trace_planes(expected),
+                rtol=1e-10,
+                atol=1e-12,
+                equal_nan=True,
+                err_msg=filename,
+            )
+        elif extension == "npy":
+            np.testing.assert_array_equal(np.load(tmp_file), np.load(out_file))
         elif extension == "ecsv":
             assert compare_line_by_line(tmp_file, out_file)
