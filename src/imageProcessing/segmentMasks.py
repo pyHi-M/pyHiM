@@ -44,7 +44,6 @@ from dask.distributed import get_client
 from matplotlib.path import Path
 from photutils.background import Background2D, MedianBackground
 from photutils.detection import DAOStarFinder
-
 from photutils.segmentation import (
     SegmentationImage,
     deblend_sources,
