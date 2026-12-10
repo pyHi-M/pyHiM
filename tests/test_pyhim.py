@@ -5,6 +5,10 @@
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
 
 from core.data_manager import extract_files
 
@@ -66,20 +70,37 @@ def test_register_global():
             assert compare_line_by_line(tmp_file, file_path, shuffled_lines=True)
 
 
-def test_align_images_3d():
-    """Check register_local"""
-    main(["-F", tmp_small_inputs, "-C", "register_local"])
-    tmp_align_images = os.path.join(tmp_small_inputs, "alignImages/data")
-    out_align_images = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages3D/data"
+def test_align_images_3d(tmp_path):
+    """Check register_local independently of global-registration test order."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/resources/small_dataset/IN", inputs)
+    alignment_data = inputs / "alignImages" / "data"
+    alignment_data.mkdir(parents=True, exist_ok=True)
+    # Local registration requires the previously computed global XY shifts.
+    shutil.copyfile(
+        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages/data/shifts.json",
+        alignment_data / "alignImages.json",
     )
-    out_files = extract_files(out_align_images)
-    assert len(out_files) > 0
-    for _, short_filename, extension in out_files:
-        filename = short_filename + "." + extension
-        tmp_file = os.path.join(tmp_align_images, filename)
-        out_file = os.path.join(out_align_images, filename)
-        assert compare_line_by_line(tmp_file, out_file, shuffled_lines=True)
+    main(["-F", str(inputs), "-C", "register_local"])
+    actual = Table.read(alignment_data / "alignImages_block3D.ecsv")
+    expected = Table.read(
+        Path(__file__).parent / "fixtures/register_local/alignImages_block3D.ecsv"
+    )
+    assert actual.colnames == expected.colnames
+    assert len(actual) == len(expected)
+    for table in (actual, expected):
+        table.sort(["aligned file", "block_i", "block_j"])
+    for column in actual.colnames:
+        if actual[column].dtype.kind == "f":
+            np.testing.assert_allclose(
+                actual[column],
+                expected[column],
+                rtol=1e-6,
+                atol=1e-7,
+                err_msg=column,
+            )
+        else:
+            np.testing.assert_array_equal(actual[column], expected[column])
 
 
 def test_segment_masks_3d():
