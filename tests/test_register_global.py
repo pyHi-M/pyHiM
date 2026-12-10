@@ -4,9 +4,15 @@
 Check the non regression of RegisterGlobal feature
 """
 
+import json
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
+from scipy.ndimage import shift
 
 from core.data_manager import extract_files
 
@@ -60,5 +66,54 @@ def test_global_alignement():
     template_test_register_global("global")
 
 
-def test_align_by_block():
-    template_test_register_global("block")
+def test_align_by_block(tmp_path):
+    dataset = Path("pyhim-small-dataset/register_global")
+    inputs = tmp_path / "block"
+    shutil.copytree(dataset / "IN/block", inputs)
+    main(["-F", str(inputs), "-C", "register_global"])
+
+    data = inputs / "register_global/data"
+    reference = dataset / "OUT/block/alignImages/data"
+    expected_shifts = json.loads((reference / "shifts.json").read_text())["ROI:005"]
+    shifts = json.loads((data / "register_global.json").read_text())
+    assert shifts.keys() == {"ROI:005"}
+    roi_shifts = shifts["ROI:005"]
+    assert roi_shifts.keys() == {"DAPI", "RT26", "RT27"}
+    np.testing.assert_array_equal(roi_shifts["RT27"], [0, 0, 0])
+    for cycle, expected in expected_shifts.items():
+        # The historical fixture stores only the two in-plane shifts.
+        np.testing.assert_allclose(
+            roi_shifts[cycle], [0, *expected], atol=0.5, rtol=0, err_msg=cycle
+        )
+
+    fiducials = {"DAPI": "ch01", "RT26": "ch00", "RT27": "ch00"}
+    table = Table.read(data / "register_global.ecsv")
+    assert len(table) == len(fiducials)
+    assert set(table["reference file"]) == {
+        "scan_001_RT27_005_ROI_converted_decon_ch00.tif"
+    }
+    assert set(table["aligned file"]) == {
+        f"scan_001_{cycle}_005_ROI_converted_decon_{channel}.tif"
+        for cycle, channel in fiducials.items()
+    }
+    for row in table:
+        cycle = row["aligned file"].split("_")[2]
+        np.testing.assert_allclose(
+            [row["shift_x"], row["shift_y"]], roi_shifts[cycle][1:], atol=1e-5, rtol=0
+        )
+
+    for image in inputs.glob("*.tif"):
+        cycle = image.stem.split("_")[2]
+        projected = np.load(inputs / "zProject/data" / f"{image.stem}_2d.npy")
+        registered = np.load(data / f"{image.stem}_2d_registered.npy")
+        assert registered.shape == projected.shape
+        assert np.isfinite(registered).all()
+        if image.stem.endswith(fiducials[cycle]):
+            for metric in ("errorAlignmentBlockMap", "rmsBlockMap"):
+                block_map = np.load(data / f"{image.stem}_{metric}.npy")
+                assert block_map.shape == (2, 2)
+                assert np.isfinite(block_map).all()
+        else:
+            np.testing.assert_allclose(
+                registered, shift(projected, roi_shifts[cycle][1:])
+            )
