@@ -1,0 +1,185 @@
+{
+  "Shifts_barplot.png": {},
+  "data/register_global.ecsv": {},
+  "data/register_global.json": {},
+  "data/scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered.npy": {
+    "dtype": "float64",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "data/scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered.npy": {
+    "dtype": "float64",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "data/scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered.npy": {
+    "dtype": "float64",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "data/scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered.npy": {
+    "dtype": "uint16",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "data/scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered.npy": {
+    "dtype": "float64",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "data/scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered.npy": {
+    "dtype": "uint16",
+    "shape": [
+      512,
+      512
+    ],
+    "tiles": [
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered_0.npz",
+        "start": 0,
+        "stop": 128
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered_128.npz",
+        "start": 128,
+        "stop": 256
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered_256.npz",
+        "start": 256,
+        "stop": 384
+      },
+      {
+        "path": "images/scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered_384.npz",
+        "start": 384,
+        "stop": 512
+      }
+    ]
+  },
+  "scan_001_DAPI_005_ROI_converted_decon_ch01_intensityHist.png": {},
+  "scan_001_DAPI_005_ROI_converted_decon_ch01_referenceDifference.png": {},
+  "scan_001_RT26_005_ROI_converted_decon_ch00_intensityHist.png": {},
+  "scan_001_RT26_005_ROI_converted_decon_ch00_referenceDifference.png": {},
+  "scan_001_RT27_005_ROI_converted_decon_ch00_intensityHist.png": {},
+  "scan_001_RT27_005_ROI_converted_decon_ch00_referenceDifference.png": {}
+}

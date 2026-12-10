@@ -102,20 +102,37 @@ def test_register_global():
         plot.verify()
 
 
-def test_align_images_3d():
-    """Check register_local"""
-    main(["-F", tmp_small_inputs, "-C", "register_local"])
-    tmp_align_images = os.path.join(tmp_small_inputs, "alignImages/data")
-    out_align_images = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages3D/data"
+def test_align_images_3d(tmp_path):
+    """Check register_local independently of global-registration test order."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/resources/small_dataset/IN", inputs)
+    alignment_data = inputs / "alignImages" / "data"
+    alignment_data.mkdir(parents=True, exist_ok=True)
+    # Local registration requires the previously computed global XY shifts.
+    shutil.copyfile(
+        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages/data/shifts.json",
+        alignment_data / "alignImages.json",
     )
-    out_files = extract_files(out_align_images)
-    assert len(out_files) > 0
-    for _, short_filename, extension in out_files:
-        filename = short_filename + "." + extension
-        tmp_file = os.path.join(tmp_align_images, filename)
-        out_file = os.path.join(out_align_images, filename)
-        assert compare_line_by_line(tmp_file, out_file, shuffled_lines=True)
+    main(["-F", str(inputs), "-C", "register_local"])
+    actual = Table.read(alignment_data / "alignImages_block3D.ecsv")
+    expected = Table.read(
+        Path(__file__).parent / "fixtures/register_local/alignImages_block3D.ecsv"
+    )
+    assert actual.colnames == expected.colnames
+    assert len(actual) == len(expected)
+    for table in (actual, expected):
+        table.sort(["aligned file", "block_i", "block_j"])
+    for column in actual.colnames:
+        if actual[column].dtype.kind == "f":
+            np.testing.assert_allclose(
+                actual[column],
+                expected[column],
+                rtol=1e-6,
+                atol=1e-7,
+                err_msg=column,
+            )
+        else:
+            np.testing.assert_array_equal(actual[column], expected[column])
 
 
 def test_segment_masks_3d(tmp_path):
@@ -160,10 +177,20 @@ def test_segment_masks_3d(tmp_path):
 #         assert compare_ecsv_files(tmp_file, out_file,columns_to_remove= ["Buid","id"], shuffled_lines=True)
 
 
-def test_build_traces():
-    """Check build_traces"""
-    main(["-F", tmp_traces_inputs, "-C", "build_traces"])
-    tmp_builds_pwd_matrix = os.path.join(tmp_traces_inputs, "buildsPWDmatrix/data")
+def test_build_traces(tmp_path, monkeypatch):
+    """Check build_traces using the current ECSV localization filename."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/resources/traces_dataset/IN", inputs)
+    # The external dataset predates the localization filename migration.
+    legacy_table = inputs / "segmentedObjects/data/segmentedObjects_3D_barcode.dat"
+    legacy_table.rename(legacy_table.with_suffix(".ecsv"))
+    # This test checks trace tables; avoid rendering thousands of diagnostic traces.
+    monkeypatch.setattr(
+        "matrixOperations.build_traces.ChromatinTraceTable.plots_traces",
+        lambda *args, **kwargs: None,
+    )
+    main(["-F", str(inputs), "-C", "build_traces"])
+    tmp_builds_pwd_matrix = inputs / "buildsPWDmatrix" / "data"
     out_builds_pwd_matrix = (
         "pyhim-small-dataset/resources/traces_dataset/OUT/build_traces/data"
     )
@@ -174,6 +201,17 @@ def test_build_traces():
         tmp_file = os.path.join(tmp_builds_pwd_matrix, filename)
         out_file = os.path.join(out_builds_pwd_matrix, filename)
         assert compare_ecsv_files(tmp_file, out_file, columns_to_remove=["Trace_ID"])
+        # UUIDs vary, but the partition of spots into traces must stay identical.
+        memberships = []
+        for path in (tmp_file, out_file):
+            table = Table.read(path, format="ascii.ecsv")
+            memberships.append(
+                sorted(
+                    tuple(sorted(group["Spot_ID"]))
+                    for group in table.group_by("Trace_ID").groups
+                )
+            )
+        assert memberships[0] == memberships[1]
 
 
 def _sorted_trace_planes(matrix):

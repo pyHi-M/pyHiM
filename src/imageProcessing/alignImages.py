@@ -738,10 +738,17 @@ def align_images_by_blocks(
         contour = np.array([0, 0])
 
     # [Averages shifts and errors from regions within the tolerated blocks]
-    mean_shifts = [np.mean(shifted_image[mask, 0]), np.mean(shifted_image[mask, 1])]
-    std_shifts = [np.std(shifted_image[mask, 0]), np.std(shifted_image[mask, 1])]
-    mean_shift_norm = np.mean(shift_image_norm[mask])
-    mean_error = np.mean(rms_image[mask])
+    if np.any(mask):
+        mean_shifts = np.mean(shifted_image[mask], axis=0)
+        std_shifts = np.std(shifted_image[mask], axis=0)
+        mean_shift_norm = np.mean(shift_image_norm[mask])
+        mean_error = np.mean(rms_image[mask])
+    else:
+        # No eligible blocks: use the global fallback without empty reductions.
+        mean_shifts = np.zeros(2)
+        std_shifts = np.zeros(2)
+        mean_shift_norm = 0.0
+        mean_error = np.inf
     relative_shifts = np.abs(shift_image_norm - mean_shift_norm)
 
     # [calculates global shift, if it is better than the polled shift, or

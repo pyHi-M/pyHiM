@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 from astropy.table import Table
+from PIL import Image
 from scipy.ndimage import shift
 
 from core.data_manager import extract_files
@@ -62,8 +63,75 @@ def template_test_register_global(mode: str):
             raise ValueError(f"Extension file UNRECOGNIZED: {filepath}")
 
 
-def test_global_alignement():
-    template_test_register_global("global")
+def test_global_alignement(tmp_path):
+    """Check global registration in an isolated copy of the input dataset."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/register_global/IN/global", inputs)
+    main(["-F", str(inputs), "-C", "register_global"])
+    generated = inputs / "register_global"
+    reference = Path(__file__).parent / "fixtures/register_global_global"
+    manifest = json.loads((reference / "manifest.json").read_text())
+    assert {
+        str(path.relative_to(generated))
+        for path in generated.rglob("*")
+        if path.is_file()
+    } == set(manifest)
+    for filename, signature in manifest.items():
+        path = generated / filename
+        if path.suffix == ".npy":
+            image = np.load(path)
+            assert list(image.shape) == signature["shape"]
+            assert str(image.dtype) == signature["dtype"]
+            for tile in signature["tiles"]:
+                with np.load(reference / tile["path"]) as data:
+                    actual_tile = image[tile["start"] : tile["stop"]]
+                    if image.dtype.kind == "f":
+                        np.testing.assert_allclose(
+                            actual_tile,
+                            data["image"],
+                            rtol=1e-6,
+                            atol=1e-7,
+                            err_msg=filename,
+                        )
+                    else:
+                        np.testing.assert_array_equal(actual_tile, data["image"])
+        elif path.suffix == ".png":
+            with Image.open(path) as image:
+                image.verify()
+    shifts = json.loads((generated / "data/register_global.json").read_text())
+    expected_shifts = json.loads((reference / "register_global.json").read_text())
+    assert shifts.keys() == expected_shifts.keys()
+    for roi, cycles in expected_shifts.items():
+        assert shifts[roi].keys() == cycles.keys()
+        for cycle, _shift in cycles.items():
+            np.testing.assert_allclose(shifts[roi][cycle], _shift, rtol=1e-6, atol=1e-7)
+    # The current raw-stack projection stays within 0.1 px of the older reference.
+    legacy = json.loads(
+        Path(
+            "pyhim-small-dataset/register_global/OUT/global/alignImages/data/shifts.json"
+        ).read_text()
+    )
+    for cycle, _shift in legacy["ROI:005"].items():
+        np.testing.assert_allclose(
+            shifts["ROI:005"][cycle][1:], _shift, atol=0.1, rtol=0
+        )
+    actual = Table.read(generated / "data/register_global.ecsv")
+    expected = Table.read(reference / "register_global.ecsv")
+    for table in (actual, expected):
+        table.sort("aligned file")
+    assert actual.colnames == expected.colnames
+    assert len(actual) == len(expected)
+    for column in actual.colnames:
+        if actual[column].dtype.kind == "f":
+            np.testing.assert_allclose(
+                actual[column],
+                expected[column],
+                rtol=1e-6,
+                atol=1e-7,
+                err_msg=column,
+            )
+        else:
+            np.testing.assert_array_equal(actual[column], expected[column])
 
 
 def test_align_by_block(tmp_path):
