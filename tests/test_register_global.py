@@ -103,17 +103,17 @@ def test_global_alignement(tmp_path):
     assert shifts.keys() == expected_shifts.keys()
     for roi, cycles in expected_shifts.items():
         assert shifts[roi].keys() == cycles.keys()
-        for cycle, shift in cycles.items():
-            np.testing.assert_allclose(shifts[roi][cycle], shift, rtol=1e-6, atol=1e-7)
+        for cycle, _shift in cycles.items():
+            np.testing.assert_allclose(shifts[roi][cycle], _shift, rtol=1e-6, atol=1e-7)
     # The current raw-stack projection stays within 0.1 px of the older reference.
     legacy = json.loads(
         Path(
             "pyhim-small-dataset/register_global/OUT/global/alignImages/data/shifts.json"
         ).read_text()
     )
-    for cycle, shift in legacy["ROI:005"].items():
+    for cycle, _shift in legacy["ROI:005"].items():
         np.testing.assert_allclose(
-            shifts["ROI:005"][cycle][1:], shift, atol=0.1, rtol=0
+            shifts["ROI:005"][cycle][1:], _shift, atol=0.1, rtol=0
         )
     actual = Table.read(generated / "data/register_global.ecsv")
     expected = Table.read(reference / "register_global.ecsv")

@@ -2,7 +2,6 @@
 # -*- coding: utf-8 -*-
 """Check the non regression of modules called inside the jupyter notebook on pyHiM documentation"""
 
-import hashlib
 import json
 import os
 import shutil
@@ -47,6 +46,7 @@ def test_make_projections():
         tmp_file = os.path.join(tmp_z_project, filename)
         out_file = os.path.join(out_z_project, filename)
         assert compare_npy_files(tmp_file, out_file)
+
 
 def test_register_global():
     """Check the shifts and their application to the projected barcode images."""
