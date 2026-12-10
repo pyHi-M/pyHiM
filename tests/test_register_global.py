@@ -4,9 +4,16 @@
 Check the non regression of RegisterGlobal feature
 """
 
+import hashlib
+import json
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
+from PIL import Image
 
 from core.data_manager import extract_files
 
@@ -56,8 +63,49 @@ def template_test_register_global(mode: str):
             raise ValueError(f"Extension file UNRECOGNIZED: {filepath}")
 
 
-def test_global_alignement():
-    template_test_register_global("global")
+def test_global_alignement(tmp_path):
+    """Check global registration in an isolated copy of the input dataset."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/register_global/IN/global", inputs)
+    main(["-F", str(inputs), "-C", "register_global"])
+    generated = inputs / "register_global"
+    reference = Path(__file__).parent / "fixtures/register_global_global"
+    manifest = json.loads((reference / "manifest.json").read_text())
+    assert {
+        str(path.relative_to(generated))
+        for path in generated.rglob("*")
+        if path.is_file()
+    } == set(manifest)
+    for filename, signature in manifest.items():
+        path = generated / filename
+        if path.suffix == ".npy":
+            image = np.load(path)
+            assert list(image.shape) == signature["shape"]
+            assert str(image.dtype) == signature["dtype"]
+            assert hashlib.sha256(image.tobytes()).hexdigest() == signature["sha256"]
+        elif path.suffix == ".png":
+            with Image.open(path) as image:
+                image.verify()
+    shifts = json.loads((generated / "data/register_global.json").read_text())
+    assert shifts == json.loads((reference / "register_global.json").read_text())
+    # The current raw-stack projection stays within 0.1 px of the older reference.
+    legacy = json.loads(
+        Path(
+            "pyhim-small-dataset/register_global/OUT/global/alignImages/data/shifts.json"
+        ).read_text()
+    )
+    for cycle, shift in legacy["ROI:005"].items():
+        np.testing.assert_allclose(
+            shifts["ROI:005"][cycle][1:], shift, atol=0.1, rtol=0
+        )
+    actual = Table.read(generated / "data/register_global.ecsv")
+    expected = Table.read(reference / "register_global.ecsv")
+    for table in (actual, expected):
+        table.sort("aligned file")
+    assert actual.colnames == expected.colnames
+    assert len(actual) == len(expected)
+    for column in actual.colnames:
+        np.testing.assert_array_equal(actual[column], expected[column])
 
 
 def test_align_by_block():
