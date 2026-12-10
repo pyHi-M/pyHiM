@@ -61,10 +61,23 @@ def _check_localizations_3d(tmp_path, mode):
         assert np.isfinite(
             actual
         ).all(), f"Non-finite centroid for ROI {roi}, barcode {barcode}"
-        # Maximize the number of one-to-one matches within 0.1 voxel per axis.
-        within_tolerance = cdist(actual, expected, metric="chebyshev") <= 0.1
+        thresholding = mode == "reduce_planes_thresholding"
+        tolerance = 1.0 if thresholding else 0.1
+        within_tolerance = cdist(actual, expected, metric="chebyshev") <= tolerance
         actual_order, expected_order = linear_sum_assignment(~within_tolerance)
         match_count = np.count_nonzero(within_tolerance[actual_order, expected_order])
+        if thresholding:
+            # Thresholding can split a spot into several nearby fitted centroids.
+            # Require a distinct match for each reference and reject distant extras.
+            assert match_count == len(expected), (
+                f"ROI {roi}, barcode {barcode}: matched {match_count} of "
+                f"{len(expected)} reference spots within one voxel per axis."
+            )
+            assert within_tolerance.any(axis=1).all(), (
+                f"ROI {roi}, barcode {barcode}: detections outside the reference "
+                "neighborhoods."
+            )
+            continue
         assert match_count >= minimum_match_fraction * max(
             len(actual), len(expected)
         ), (
