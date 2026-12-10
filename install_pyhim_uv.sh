@@ -6,7 +6,6 @@ set -euo pipefail
 # -----------------------------
 
 PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(dirname -- "${PYHIM_DIR}")"
 PYTHON_VERSION="3.9"
 
 # -----------------------------
@@ -76,26 +75,14 @@ uv pip install \
     "dataclasses-json==0.6.7"
 
 # -----------------------------
-# Install traceratops and pyHiM
+# Install apiFISH, traceratops and pyHiM
 # -----------------------------
 
 # traceratops 2.0 requires Python 3.11 or newer.
-uv pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" -e "${PYHIM_DIR}"
-
-# -----------------------------
-# Clone apiFISH
-# -----------------------------
-
-cd "${REPO_DIR}"
-
-if [ ! -d "apiFISH" ]; then
-    git clone https://github.com/apiFISH/apiFISH.git
-else
-    echo "apiFISH repository already exists."
-fi
-
-cd "${REPO_DIR}/apiFISH"
-git checkout development
+uv pip install \
+    "apifish==0.7.0" \
+    "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" \
+    -e "${PYHIM_DIR}"
 
 # -----------------------------
 # Optional PATH/PYTHONPATH setup
@@ -108,9 +95,9 @@ echo "export PATH=\"\$PATH:${PYHIM_DIR}/src\""
 echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/toolbox/file_handling\""
 echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/postProcessing\""
 echo "export PYTHONPATH=\"\$PYTHONPATH:${PYHIM_DIR}/src\""
-echo "export PYTHONPATH=\"\$PYTHONPATH:${REPO_DIR}/apiFISH\""
 echo "export MPLBACKEND=agg"
 echo ""
+echo "Remove any apiFISH checkout from PYTHONPATH so pyHiM can import the installed release."
 
 # -----------------------------
 # Test installation
@@ -119,6 +106,7 @@ echo ""
 python -c "import numpy, scipy, astropy; print('numpy', numpy.__version__); print('scipy', scipy.__version__); print('astropy', astropy.__version__)"
 python -c "import traceratops; print('traceratops OK')"
 python -c "import pkg_resources; print('pkg_resources OK')"
+env -u PYTHONPATH python -c "from apifish.image import projection; print('apiFISH projection:', projection.__file__)"
 
 echo ""
 echo "Installation complete."
@@ -126,4 +114,4 @@ echo "Activate with:"
 echo "source \"${PYHIM_DIR}/.venv/bin/activate\""
 echo ""
 echo "Test pyHiM with:"
-echo "python \"${PYHIM_DIR}/src/pyHiM.py\" --help"
+echo "env -u PYTHONPATH pyhim --help"
