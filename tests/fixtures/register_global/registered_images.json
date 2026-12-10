@@ -1,0 +1,50 @@
+{
+  "scan_001_RT26_005_ROI_converted_decon_ch01_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "uint16",
+    "sha256": "74aee3944d3330470ed75d7e00aa36febf7d7b970f7a413c12814372e8c1add8"
+  },
+  "scan_001_DAPI_005_ROI_converted_decon_ch00_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "float64",
+    "sha256": "d5afbc10e8f7241aacf3b8146deeaad6c70ea59f777d17c9a3661b457364c514"
+  },
+  "scan_001_RT26_005_ROI_converted_decon_ch00_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "float32",
+    "sha256": "43c030be03fc7bd45176fd1050466619c40157f6f3fb8138330051e003dd7a3f"
+  },
+  "scan_001_RT27_005_ROI_converted_decon_ch01_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "uint16",
+    "sha256": "a53024787728f3447f18914d3b929a466c13c34d39253d7fe59534d1f274502d"
+  },
+  "scan_001_DAPI_005_ROI_converted_decon_ch01_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "float32",
+    "sha256": "830f7c12c1f46b7b4be6558deca7eb6a59cb877a08305fc3cfdc3138d29491f3"
+  },
+  "scan_001_RT27_005_ROI_converted_decon_ch00_2d_registered": {
+    "shape": [
+      512,
+      512
+    ],
+    "dtype": "float32",
+    "sha256": "dc4db0785ed68bd984f571b90c00c6570965ce6c46bcc9fb659d4a5270d608a5"
+  }
+}

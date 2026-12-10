@@ -1,0 +1,14 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: aligned file, datatype: string}
+# - {name: reference file, datatype: string}
+# - {name: shift_x, datatype: float32}
+# - {name: shift_y, datatype: float32}
+# - {name: error, datatype: float32}
+# - {name: diffphase, datatype: float32}
+# schema: astropy-2.0
+"aligned file" "reference file" shift_x shift_y error diffphase
+scan_001_RT26_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 0.0 0.0 486.25342 0.0
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 5.08 -6.5733333 740.01135 0.0
+scan_001_DAPI_005_ROI_converted_decon_ch01.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif -32.786247 19.3825 1558.9609 0.0

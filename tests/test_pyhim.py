@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Check the non regression of modules called inside the jupyter notebook on pyHiM documentation"""
 
+import hashlib
+import json
 import os
 import shutil
 import tempfile
@@ -44,30 +46,48 @@ def test_make_projections():
         assert compare_npy_files(tmp_file, out_file)
 
 
-def test_register_global():
-    """Check register_global"""
-    main(["-F", tmp_small_inputs, "-C", "register_global"])
-    tmp_align_images = os.path.join(tmp_small_inputs, "alignImages/data")
-    out_align_images = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/alignImages/data"
+def test_register_global(tmp_path):
+    """Check register_global independently of projection test order."""
+    inputs = tmp_path / "inputs"
+    shutil.copytree("pyhim-small-dataset/resources/small_dataset/IN", inputs)
+    shutil.copytree(
+        "pyhim-small-dataset/resources/small_dataset/OUT/makeProjections/data",
+        inputs / "zProject" / "data",
     )
-    out_apply_register = (
-        "pyhim-small-dataset/resources/small_dataset/OUT/appliesRegistrations/data"
+    main(["-F", str(inputs), "-C", "register_global"])
+    assert (inputs / "alignImages" / "Shifts_barplot.png").is_file()
+    assert not (inputs / "register_global").exists()
+    tmp_align_images = inputs / "alignImages" / "data"
+    reference = Path(__file__).parent / "fixtures/register_global"
+    with np.load(reference / "arrays.npz") as expected:
+        expected_names = {f"{name}.npy" for name in expected.files}
+        image_signatures = json.loads(
+            (reference / "registered_images.json").read_text()
+        )
+        expected_names.update(f"{name}.npy" for name in image_signatures)
+        expected_names.update({"alignImages.json", "alignImages.ecsv"})
+        assert {p.name for p in tmp_align_images.iterdir()} == expected_names
+        for name in expected.files:
+            np.testing.assert_allclose(
+                np.load(tmp_align_images / f"{name}.npy"),
+                expected[name],
+                rtol=1e-6,
+                atol=1e-7,
+                err_msg=name,
+            )
+    for name, signature in image_signatures.items():
+        image = np.load(tmp_align_images / f"{name}.npy")
+        assert list(image.shape) == signature["shape"]
+        assert str(image.dtype) == signature["dtype"]
+        assert hashlib.sha256(image.tobytes()).hexdigest() == signature["sha256"], name
+    assert compare_line_by_line(
+        tmp_align_images / "alignImages.json", reference / "alignImages.json"
     )
-    out_files = extract_files(out_align_images) + extract_files(out_apply_register)
-    tmp_files = extract_files(tmp_align_images)
-    assert len(out_files) > 0
-    assert len(out_files) == len(tmp_files)
-    for file_path, short_filename, extension in out_files:
-        if extension:
-            filename = short_filename + "." + extension
-        else:
-            filename = short_filename
-        tmp_file = os.path.join(tmp_align_images, filename)
-        if extension == "npy":
-            assert compare_npy_files(tmp_file, file_path)
-        else:
-            assert compare_line_by_line(tmp_file, file_path, shuffled_lines=True)
+    assert compare_ecsv_files(
+        tmp_align_images / "alignImages.ecsv",
+        reference / "alignImages.ecsv",
+        shuffled_lines=True,
+    )
 
 
 def test_align_images_3d(tmp_path):

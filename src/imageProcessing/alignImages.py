@@ -738,10 +738,17 @@ def align_images_by_blocks(
         contour = np.array([0, 0])
 
     # [Averages shifts and errors from regions within the tolerated blocks]
-    mean_shifts = [np.mean(shifted_image[mask, 0]), np.mean(shifted_image[mask, 1])]
-    std_shifts = [np.std(shifted_image[mask, 0]), np.std(shifted_image[mask, 1])]
-    mean_shift_norm = np.mean(shift_image_norm[mask])
-    mean_error = np.mean(rms_image[mask])
+    if np.any(mask):
+        mean_shifts = np.mean(shifted_image[mask], axis=0)
+        std_shifts = np.std(shifted_image[mask], axis=0)
+        mean_shift_norm = np.mean(shift_image_norm[mask])
+        mean_error = np.mean(rms_image[mask])
+    else:
+        # No eligible blocks: use the global fallback without empty reductions.
+        mean_shifts = np.zeros(2)
+        std_shifts = np.zeros(2)
+        mean_shift_norm = 0.0
+        mean_error = np.inf
     relative_shifts = np.abs(shift_image_norm - mean_shift_norm)
 
     # [calculates global shift, if it is better than the polled shift, or
@@ -969,7 +976,9 @@ def apply_registrations_to_current_folder(
     # generates shifts plot
     table_plot = prepare_table_from_json(dict_shifts)
     reference_number = params.referenceFiducial
-    output_path_plot = os.path.join(data_path, "register_global", "Shifts_barplot.png")
+    output_path_plot = os.path.join(
+        data_path, params.register_global_folder, "Shifts_barplot.png"
+    )
     generate_shift_plot(table_plot, reference_number, output_path_plot)
 
     # generates lists of files to process
