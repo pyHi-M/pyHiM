@@ -184,7 +184,7 @@ def _sorted_trace_planes(matrix):
 def test_build_matrix(tmp_path, monkeypatch):
     """Check build_matrix"""
     # This test checks the saved matrices and barcode list.
-    monkeypatch.setattr(BuildMatrix, "plots_all_matrices", lambda self, prefix: None)
+    monkeypatch.setattr(BuildMatrix, "plots_all_matrices", lambda *args, **kwargs: None)
     traces_dataset = "pyhim-small-dataset/resources/traces_dataset"
     shutil.copyfile(
         f"{traces_dataset}/IN/parameters.json", tmp_path / "parameters.json"
