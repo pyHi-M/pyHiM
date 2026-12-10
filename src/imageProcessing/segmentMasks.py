@@ -44,8 +44,13 @@ from dask.distributed import get_client
 from matplotlib.path import Path
 from photutils.background import Background2D, MedianBackground
 from photutils.detection import DAOStarFinder
-from photutils.segmentation import deblend_sources, detect_sources, detect_threshold
-from photutils.segmentation.core import SegmentationImage
+
+from photutils.segmentation import (
+    SegmentationImage,
+    deblend_sources,
+    detect_sources,
+    detect_threshold,
+)
 from scipy import ndimage as ndi
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import Voronoi

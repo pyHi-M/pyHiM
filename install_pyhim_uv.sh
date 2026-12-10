@@ -5,7 +5,7 @@ set -euo pipefail
 # User settings
 # -----------------------------
 
-REPO_DIR="${HOME}/Repositories"
+PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON_VERSION="3.9"
 
 # -----------------------------
@@ -21,29 +21,10 @@ else
 fi
 
 # -----------------------------
-# Clone repositories
-# -----------------------------
-
-mkdir -p "${REPO_DIR}"
-cd "${REPO_DIR}"
-
-if [ ! -d "pyHiM" ]; then
-    git clone https://github.com/pyHi-M/pyHiM.git
-else
-    echo "pyHiM repository already exists."
-fi
-
-if [ ! -d "traceratops" ]; then
-    git clone https://github.com/pyHi-M/traceratops.git
-else
-    echo "traceratops repository already exists."
-fi
-
-# -----------------------------
 # Create fresh uv environment
 # -----------------------------
 
-cd "${REPO_DIR}/pyHiM"
+cd "${PYHIM_DIR}"
 
 if [ -d ".venv" ]; then
     echo "Removing existing .venv..."
@@ -74,11 +55,11 @@ uv pip install \
     "tifffile==2024.8.30" \
     "pillow==11.1.0" \
     "matplotlib" \
-    "pytest==8.3.5"
+    "pytest==8.4.2"
 
 uv pip install \
-    "csbdeep==0.8.1" \
-    "stardist==0.9.1" \
+    "csbdeep==0.8.2" \
+    "stardist==0.9.2" \
     "tensorflow==2.19.0" \
     "tensorflow-addons==0.23.0" \
     "tensorflow-io-gcs-filesystem==0.37.1"
@@ -94,26 +75,14 @@ uv pip install \
     "dataclasses-json==0.6.7"
 
 # -----------------------------
-# Install traceratops and pyHiM
+# Install apiFISH, traceratops and pyHiM
 # -----------------------------
 
-uv pip install -e "${REPO_DIR}/traceratops"
-uv pip install -e "${REPO_DIR}/pyHiM"
-
-# -----------------------------
-# Clone apiFISH
-# -----------------------------
-
-cd "${REPO_DIR}"
-
-if [ ! -d "apiFISH" ]; then
-    git clone https://github.com/apiFISH/apiFISH.git
-else
-    echo "apiFISH repository already exists."
-fi
-
-cd "${REPO_DIR}/apiFISH"
-git checkout development
+# traceratops 2.0 requires Python 3.11 or newer.
+uv pip install \
+    "apifish==0.7.0" \
+    "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" \
+    -e "${PYHIM_DIR}"
 
 # -----------------------------
 # Optional PATH/PYTHONPATH setup
@@ -122,13 +91,13 @@ git checkout development
 echo ""
 echo "Add this to your ~/.bashrc if pyHiM.py is not found:"
 echo ""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src\""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src/toolbox/file_handling\""
-echo "export PATH=\"\$PATH:${REPO_DIR}/pyHiM/src/postProcessing\""
-echo "export PYTHONPATH=\"\$PYTHONPATH:${REPO_DIR}/pyHiM/src\""
-echo "export PYTHONPATH=\"\$PYTHONPATH:${REPO_DIR}/apiFISH\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/toolbox/file_handling\""
+echo "export PATH=\"\$PATH:${PYHIM_DIR}/src/postProcessing\""
+echo "export PYTHONPATH=\"\$PYTHONPATH:${PYHIM_DIR}/src\""
 echo "export MPLBACKEND=agg"
 echo ""
+echo "Remove any apiFISH checkout from PYTHONPATH so pyHiM can import the installed release."
 
 # -----------------------------
 # Test installation
@@ -136,12 +105,13 @@ echo ""
 
 python -c "import numpy, scipy, astropy; print('numpy', numpy.__version__); print('scipy', scipy.__version__); print('astropy', astropy.__version__)"
 python -c "import traceratops; print('traceratops OK')"
-python -c "import pkg_resources; print('pkg_resources OK')"
+env -u PYTHONPATH python -c "from stardist.models import StarDist3D; print('StarDist3D OK')"
+env -u PYTHONPATH python -c "from apifish.image import projection; print('apiFISH projection:', projection.__file__)"
 
 echo ""
 echo "Installation complete."
 echo "Activate with:"
-echo "source ${REPO_DIR}/pyHiM/.venv/bin/activate"
+echo "source \"${PYHIM_DIR}/.venv/bin/activate\""
 echo ""
 echo "Test pyHiM with:"
-echo "python ${REPO_DIR}/pyHiM/src/pyHiM.py --help"
+echo "env -u PYTHONPATH pyhim --help"

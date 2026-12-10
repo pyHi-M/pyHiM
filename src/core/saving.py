@@ -190,7 +190,11 @@ def display_3d_assembled(
     rows = rows_xy + rows_yz + wspace
     cols = cols_xy + cols_zx + wspace
 
-    fig = plt.figure(figsize=(50, 50), tight_layout=True)
+    # The assembled projections use a fixed axes position.
+    with plt.rc_context(
+        {"figure.autolayout": False, "figure.constrained_layout.use": False}
+    ):
+        fig = plt.figure(figsize=(50, 50))
     axis = fig.add_axes([0.1, 0.1, 0.8, 0.8])
 
     display_image = np.zeros((rows, cols))

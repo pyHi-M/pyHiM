@@ -51,12 +51,42 @@ cd $HOME/Repositories/pyHiM
 bash install_pyhim_uv.sh
 ```
 
-Make sure you added the environmental variables in `.bashrc'.
+The uv installer uses apiFISH 0.7.0 with scikit-image 0.19.2. If an earlier
+setup added a separate apiFISH checkout to `PYTHONPATH`, remove that entry from
+your shell startup file and open a fresh shell. A checkout can shadow the
+installed package. To clear `PYTHONPATH` for one run, use
+`env -u PYTHONPATH pyhim --help` after activating the environment.
 
 Everytime you run pyHiM you need to activate the environment doing:
 
 ```sh
 source $HOME/Repositories/pyHiM/.venv/bin/activate
+```
+
+### Testing with the apiFISH Python 3.11 branch
+
+Use a separate uv environment for an apiFISH checkout on `python-3.11`.
+Install that checkout as a package so uv can resolve its dependencies together
+with pyHiM. Replace `/path/to/apiFISH` with the checkout you want to test.
+
+```bash
+pyhim_311_env="$HOME/.venvs/pyhim311"
+mkdir -p "$(dirname "$pyhim_311_env")"
+uv venv --python 3.11 "$pyhim_311_env"
+uv pip install --python "$pyhim_311_env/bin/python" \
+  "setuptools<70" "numpy==1.24.3" "scipy==1.13.1" \
+  "astropy==6.0.1" "photutils==1.11.0" "scikit-learn==1.6.1" \
+  "pandas==2.2.3" "dask[distributed]==2024.8.0" "numba==0.60.0" \
+  "tifffile==2024.8.30" "pillow==11.1.0" "pytest==8.4.2" \
+  "csbdeep==0.8.2" "stardist==0.9.2" \
+  "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" \
+  /path/to/apiFISH -e .
+uv pip check --python "$pyhim_311_env/bin/python"
+git submodule update --init --recursive
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg \
+  "$pyhim_311_env/bin/python" -m pytest -vv \
+  tests/test_localize_3d.py::test_full_stack_stardist \
+  tests/test_localize_3d.py::test_reduce_planes_stardist
 ```
 
 ## Install using conda/mamba
@@ -143,35 +173,9 @@ pip install -e ".[dev]"
 
 ## Install **apifish**
 
-If you installed `pyHiM` using `uv` you can ignore this section as the bash script already installs traceratops.
-
-Otherwise run one of the following:
-
-1. Navigate where you want install apifish
-```bash
-cd $HOME/Repositories
-```
-
-2. Choose your clone method between HTTPS or SSH key:
-    - HTTPS
-      ```bash
-      git clone https://github.com/apiFISH/apiFISH.git
-      ```
-    - SSH
-      ```bash
-      git clone git@github.com:apiFISH/apiFISH.git
-      ```
-3. Switch on `development` branch
-
-```bash
-cd apiFISH && git checkout development
-```
-
-4. Update `PYTHONPATH` env variable by adding the following line to your local ~/.bashrc
-
-```sh
-export PYTHONPATH="$PYTHONPATH:$HOME/Repositories/apiFISH"
-```
+The uv installer installs apiFISH automatically. A manual installation of
+pyHiM with `pip install -e .` also installs apiFISH as a project dependency.
+For changes that span both repositories, see [Working with apiFISH](work_with_apifish.md).
 
 ---
 
@@ -192,7 +196,7 @@ If you used `uv` to install `pyHiM` run:
 ```bash
 cd $HOME/Repositories/pyHiM
 source .venv/bin/activate
-pytest tests/ -vv
+env -u PYTHONPATH python -m pytest tests/ -vv
 ```
 
 ### Using conda

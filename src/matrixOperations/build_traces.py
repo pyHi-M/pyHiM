@@ -828,17 +828,20 @@ class BuildTraces:
         print_analyzing_label(f"Analyzing label: {self.label}")
         print_log(f"> Masks labels: {matrix_params.masks2process}")
 
-        # iterates over consolidated barcode localization tables in the current folder
+        # Prefer current ECSV filenames when a legacy .dat table also exists.
         files = []
-        for folder, suffix in (
-            (seg_params.localize_2d_folder, "_2D_barcode.ecsv"),
-            (seg_params.localize_3d_folder, "_3D_barcode.ecsv"),
+        for folder, dimension in (
+            (seg_params.localize_2d_folder, "2D"),
+            (seg_params.localize_3d_folder, "3D"),
         ):
-            consolidated_path = os.path.join(
-                data_path, folder, "data", f"{seg_params.outputFile}{suffix}"
-            )
-            if os.path.exists(consolidated_path):
-                files.append(consolidated_path)
+            basename = f"{seg_params.outputFile}_{dimension}_barcode"
+            for extension in (".ecsv", ".dat"):
+                consolidated_path = os.path.join(
+                    data_path, folder, "data", basename + extension
+                )
+                if os.path.isfile(consolidated_path):
+                    files.append(consolidated_path)
+                    break
         if not files:
             print_log("$ No localization table found to process!", "WARN")
             return
