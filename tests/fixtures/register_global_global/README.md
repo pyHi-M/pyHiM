@@ -12,8 +12,13 @@ register_global.json with (z, y, x) shifts and an ECSV summary. The current
 XY shifts differ from the legacy precomputed-projection reference by at most
 0.07 pixels; the test additionally enforces agreement within 0.1 pixels.
 
-manifest.json checks the exact file set and records each registered array's
-shape, dtype and SHA256 of its C-order bytes, retaining exact pixel checks
-without storing redundant images. PNGs are checked for readability because
-plot layouts have changed. JSON shifts and the full ECSV summary are checked
-against the included references. The block-mode test is unchanged.
+manifest.json checks the exact file set and each registered array's shape and
+dtype. Compressed row tiles under images/ contain pixel references. Floating
+images are stored as float32 and compared with rtol=1e-6 and atol=1e-7;
+integer images are compared exactly. This permits small floating-point
+rounding differences across environments while checking every pixel. Tiles
+keep individual fixture files below 500 KiB. JSON shifts and floating ECSV
+columns use the same numerical tolerance; identifiers and table structure
+remain exact. Byte hashes are deliberately avoided for floating-point data.
+PNGs are checked for readability because plot layouts have changed. The
+block-mode test is unchanged.

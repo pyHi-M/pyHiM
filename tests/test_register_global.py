@@ -4,7 +4,6 @@
 Check the non regression of RegisterGlobal feature
 """
 
-import hashlib
 import json
 import os
 import shutil
@@ -82,12 +81,29 @@ def test_global_alignement(tmp_path):
             image = np.load(path)
             assert list(image.shape) == signature["shape"]
             assert str(image.dtype) == signature["dtype"]
-            assert hashlib.sha256(image.tobytes()).hexdigest() == signature["sha256"]
+            for tile in signature["tiles"]:
+                with np.load(reference / tile["path"]) as data:
+                    actual_tile = image[tile["start"] : tile["stop"]]
+                    if image.dtype.kind == "f":
+                        np.testing.assert_allclose(
+                            actual_tile,
+                            data["image"],
+                            rtol=1e-6,
+                            atol=1e-7,
+                            err_msg=filename,
+                        )
+                    else:
+                        np.testing.assert_array_equal(actual_tile, data["image"])
         elif path.suffix == ".png":
             with Image.open(path) as image:
                 image.verify()
     shifts = json.loads((generated / "data/register_global.json").read_text())
-    assert shifts == json.loads((reference / "register_global.json").read_text())
+    expected_shifts = json.loads((reference / "register_global.json").read_text())
+    assert shifts.keys() == expected_shifts.keys()
+    for roi, cycles in expected_shifts.items():
+        assert shifts[roi].keys() == cycles.keys()
+        for cycle, shift in cycles.items():
+            np.testing.assert_allclose(shifts[roi][cycle], shift, rtol=1e-6, atol=1e-7)
     # The current raw-stack projection stays within 0.1 px of the older reference.
     legacy = json.loads(
         Path(
@@ -105,7 +121,16 @@ def test_global_alignement(tmp_path):
     assert actual.colnames == expected.colnames
     assert len(actual) == len(expected)
     for column in actual.colnames:
-        np.testing.assert_array_equal(actual[column], expected[column])
+        if actual[column].dtype.kind == "f":
+            np.testing.assert_allclose(
+                actual[column],
+                expected[column],
+                rtol=1e-6,
+                atol=1e-7,
+                err_msg=column,
+            )
+        else:
+            np.testing.assert_array_equal(actual[column], expected[column])
 
 
 def test_align_by_block():
