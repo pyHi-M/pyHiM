@@ -78,14 +78,15 @@ uv pip install --python "$pyhim_311_env/bin/python" \
   "astropy==6.0.1" "photutils==1.11.0" "scikit-learn==1.6.1" \
   "pandas==2.2.3" "dask[distributed]==2024.8.0" "numba==0.60.0" \
   "tifffile==2024.8.30" "pillow==11.1.0" "pytest==8.4.2" \
-  "csbdeep==0.8.1" "stardist==0.9.1" \
+  "csbdeep==0.8.2" "stardist==0.9.2" \
   "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" \
   /path/to/apiFISH -e .
 uv pip check --python "$pyhim_311_env/bin/python"
 git submodule update --init --recursive
 env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg \
   "$pyhim_311_env/bin/python" -m pytest -vv \
-  tests/test_localize_3d.py::test_full_stack_stardist
+  tests/test_localize_3d.py::test_full_stack_stardist \
+  tests/test_localize_3d.py::test_reduce_planes_stardist
 ```
 
 ## Install using conda/mamba

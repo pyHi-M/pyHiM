@@ -69,9 +69,9 @@ def template_test_localize_3d(mode: str):
             raise ValueError(f"Extension file UNRECOGNIZED: {filepath}")
 
 
-def test_full_stack_stardist(tmp_path):
-    inputs = tmp_path / "full_stack_stardist"
-    shutil.copytree("pyhim-small-dataset/localize_3d/IN/full_stack_stardist", inputs)
+def _check_stardist_localizations(tmp_path, mode):
+    inputs = tmp_path / mode
+    shutil.copytree(f"pyhim-small-dataset/localize_3d/IN/{mode}", inputs)
     main(["-F", str(inputs), "-C", "localize_3d"])
 
     output = inputs / "localize_3d"
@@ -79,7 +79,7 @@ def test_full_stack_stardist(tmp_path):
         output / "data/segmentedObjects_3D_barcode.ecsv", format="ascii.ecsv"
     )
     fixture = Path(__file__).with_name("fixtures") / "localize_3d"
-    reference = Table.read(fixture / "full_stack_stardist_centroids.ecsv")
+    reference = Table.read(fixture / f"{mode}_centroids.ecsv")
     assert spots.colnames == [
         "Buid",
         "ROI #",
@@ -138,8 +138,12 @@ def test_full_stack_stardist(tmp_path):
             plot.verify()
 
 
-def test_reduce_planes_stardist():
-    template_test_localize_3d("reduce_planes_stardist")
+def test_full_stack_stardist(tmp_path):
+    _check_stardist_localizations(tmp_path, "full_stack_stardist")
+
+
+def test_reduce_planes_stardist(tmp_path):
+    _check_stardist_localizations(tmp_path, "reduce_planes_stardist")
 
 
 def test_reduce_planes_thresholding():

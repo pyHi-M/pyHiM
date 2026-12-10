@@ -58,8 +58,8 @@ uv pip install \
     "pytest==8.4.2"
 
 uv pip install \
-    "csbdeep==0.8.1" \
-    "stardist==0.9.1" \
+    "csbdeep==0.8.2" \
+    "stardist==0.9.2" \
     "tensorflow==2.19.0" \
     "tensorflow-addons==0.23.0" \
     "tensorflow-io-gcs-filesystem==0.37.1"
@@ -105,7 +105,7 @@ echo "Remove any apiFISH checkout from PYTHONPATH so pyHiM can import the instal
 
 python -c "import numpy, scipy, astropy; print('numpy', numpy.__version__); print('scipy', scipy.__version__); print('astropy', astropy.__version__)"
 python -c "import traceratops; print('traceratops OK')"
-python -c "import pkg_resources; print('pkg_resources OK')"
+env -u PYTHONPATH python -c "from stardist.models import StarDist3D; print('StarDist3D OK')"
 env -u PYTHONPATH python -c "from apifish.image import projection; print('apiFISH projection:', projection.__file__)"
 
 echo ""
