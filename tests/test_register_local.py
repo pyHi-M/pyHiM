@@ -10,7 +10,6 @@ from PIL import Image
 
 from pyHiM import main
 
-
 INPUTS = Path("pyhim-small-dataset/register_local/IN")
 REFERENCE = Path(__file__).with_name("fixtures") / "register_local"
 OUTPUT_TABLE = Path("alignImages/data/register_global_block3D.ecsv")
