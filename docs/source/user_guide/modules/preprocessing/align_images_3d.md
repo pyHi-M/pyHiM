@@ -18,13 +18,13 @@ pyhim -C register_local
 |---|---|---|---|
 |parameters.json|1|Yes|Parameter file.|
 |<image_name>.tif|2..n|Yes|Images to align in 3D containing a fiducial signal.|
-|register_global.ecsv|1|No|XY alignment resulting from running `register_global`.|
+|`<outputFile>.json`|1|Yes|Global shifts written by `register_global` in the configured global registration folder's `data` directory.|
 
 ## Outputs
 
 |Name shape|Quantity|Description|
 |---|---|---|
-|register_local_block3D.ecsv|1|Shift block maps for X, Y and Z and quality matrices.|
+|`<outputFile>_block3D.ecsv`|1|Per-block shifts and alignment quality, written to the configured local registration folder's `data` directory.|
 
 ## Relevant options
 
@@ -40,7 +40,7 @@ The following steps are implemented:
 - Iterates over reference fiducials available for each ROI
 - Iterates over all cycles for a given ROI
 - Loads 3D reference fiducial image on the current imaging cycle
-- Re-aligns 3D fiducial image using XY alignment resulting from running `register_global`. If this is not available, it will XY project the 3D stack of reference and cycle fiducial to get an XY realignment. Beware, this will be global and will not use blockAlignment.
+- Re-aligns each 3D fiducial image with the global shift for its ROI and cycle. Run `register_global` before `register_local`. Local registration stops if a required shift is missing.
 - Breaks 3D images for both reference and cycle _fiducials in blocks (defined by `blockSizeXY`)
 - Cross-correlates each block to get an XYZ shift. This provides a 3D local drift correction for each block
 - Stores shifts in output Table that contains values for each block (columns shift_z, shift_x and shift_y).

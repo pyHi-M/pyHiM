@@ -16,3 +16,13 @@ scikit-image 0.19.2. No registration algorithm is changed by this test update.
 The comparison sorts by cycle and block coordinates, checks the schema and
 row count, compares identifiers exactly, and compares float32 measurements
 with rtol=1e-6 and atol=1e-7 to allow rounding across platforms.
+
+## RT27 reference with supplied global shifts
+
+`with_global_block3D.ecsv` records 32 blocks for DAPI and RT26 using
+`register_local/IN/with_global` from the same dataset commit. This input
+includes `alignImages/data/register_global.json` with precomputed XY shifts
+and uses RT27 as the reference. The table was generated with
+`pyhim -C register_local` on development commit `d0e1d5b` using the Python 3.9
+scientific stack above. The test compares all table columns and verifies
+the four diagnostic PNGs for each aligned cycle.

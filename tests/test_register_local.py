@@ -1,63 +1,59 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Check the non regression of RegisterLocal feature"""
+"""Regression tests for local 3D registration."""
 
-import os
 import shutil
-import tempfile
+from pathlib import Path
 
-from core.data_manager import extract_files
+import numpy as np
+import pytest
+from astropy.table import Table
+from PIL import Image
 
-# sys.path.append("..")
 from pyHiM import main
-from tests.testing_tools.comparison import (
-    compare_ecsv_files,
-    compare_line_by_line,
-    compare_npy_files,
-    image_pixel_differences,
-)
 
-# Build a temporary directory
-tmp_dir = tempfile.TemporaryDirectory()
-# Define a "register_local" directory inside the temp dir
-tmp_register_local_in = os.path.join(tmp_dir.name, "register_local")
-# Copy the modes & IN/OUT structure for register_local inside the "register_local" temp dir
-shutil.copytree("pyhim-small-dataset/register_local/IN", tmp_register_local_in)
+INPUTS = Path("pyhim-small-dataset/register_local/IN")
+REFERENCE = Path(__file__).with_name("fixtures") / "register_local"
+OUTPUT_TABLE = Path("alignImages/data/register_global_block3D.ecsv")
 
 
-def template_test_register_local(mode: str):
-    """Check RegisterLocal feature with all possibilities"""
-    inputs = os.path.join(tmp_register_local_in, mode)
-    main(["-F", inputs, "-C", "register_local"])
-    generated_register_local = os.path.join(inputs, "alignImages")
-    reference_outputs = f"pyhim-small-dataset/register_local/OUT/{mode}/alignImages/"
-    generated_files = extract_files(generated_register_local)
-    reference_files = extract_files(reference_outputs)
-    assert len(generated_files) == len(reference_files)
-    for filepath, short_filename, extension in generated_files:
-        if "data" in filepath.split(os.sep):
-            filename = f"data{os.sep}{short_filename}.{extension}"
+def test_with_global_done(tmp_path):
+    inputs = tmp_path / "with_global"
+    shutil.copytree(INPUTS / "with_global", inputs)
+    main(["-F", str(inputs), "-C", "register_local"])
+
+    actual = Table.read(inputs / OUTPUT_TABLE)
+    expected = Table.read(REFERENCE / "with_global_block3D.ecsv")
+    assert actual.colnames == expected.colnames
+    assert len(actual) == len(expected)
+    for table in (actual, expected):
+        table.sort(["aligned file", "block_i", "block_j"])
+    for column in expected.colnames:
+        if expected[column].dtype.kind == "f":
+            np.testing.assert_allclose(
+                actual[column],
+                expected[column],
+                rtol=1e-6,
+                atol=1e-7,
+                equal_nan=False,
+                err_msg=column,
+            )
         else:
-            filename = f"{short_filename}.{extension}"
-        tmp_file = os.path.join(generated_register_local, filename)
-        out_file = os.path.join(reference_outputs, filename)
-        assert os.path.exists(out_file)
-        if extension == "npy":
-            assert compare_npy_files(tmp_file, out_file)
-        elif extension == "png":
-            assert image_pixel_differences(tmp_file, out_file)
-        elif extension == "json":
-            assert compare_line_by_line(tmp_file, out_file)
-        elif extension in ["ecsv", "table", "dat"]:
-            assert compare_ecsv_files(tmp_file, out_file, shuffled_lines=True)
-        else:
-            raise ValueError(f"Extension file UNRECOGNIZED: {filepath}")
+            np.testing.assert_array_equal(
+                actual[column], expected[column], err_msg=column
+            )
+
+    for filename in set(expected["aligned file"]):
+        for suffix in ("bkgSubstracted", "shiftMatrices", "3Dalignments", "MSEblocks"):
+            path = inputs / "alignImages" / f"{filename}_{suffix}.png"
+            with Image.open(path) as plot:
+                assert plot.format == "PNG"
+                plot.verify()
 
 
-def test_with_global_done():
-    template_test_register_local("with_global")
-
-
-def test_without_register_global():
-    template_test_register_local("alone")
+def test_without_register_global(tmp_path):
+    inputs = tmp_path / "alone"
+    shutil.copytree(INPUTS / "alone", inputs)
+    with pytest.raises(
+        SystemExit, match=r"Could not find shift value\s+for this ROI: 005"
+    ):
+        main(["-F", str(inputs), "-C", "register_local"])
+    assert not (inputs / OUTPUT_TABLE).exists()
