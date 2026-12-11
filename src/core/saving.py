@@ -13,7 +13,7 @@ from matplotlib import ticker
 from skimage import color
 from skimage.util.shape import view_as_blocks
 from stardist import random_label_cmap
-from tifffile import imsave
+from tifffile import imwrite as imsave
 from tqdm import trange
 
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"  # ignore tensorflow logging

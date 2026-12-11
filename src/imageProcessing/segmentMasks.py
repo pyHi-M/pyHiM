@@ -1075,12 +1075,46 @@ def _deblend_3d_segmentation(binary):
     return labels
 
 
+def _distance_peak_centers(distance, footprint, min_distance, mask):
+    """Select one central seed per connected maximum plateau, deterministically.
+
+    Distance transforms of voxel masks often have flat maxima. Spacing individual
+    plateau voxels can seed the same spot more than once, and makes the result
+    depend on the ordering of equal peaks. Collapse plateaus before enforcing
+    the existing Chebyshev separation between distinct maxima.
+    """
+    coords = peak_local_max(
+        distance,
+        footprint=footprint,
+        min_distance=1,
+        labels=mask,
+        exclude_border=max(1, min_distance),
+    )
+    maxima = np.zeros(distance.shape, dtype=bool)
+    maxima[tuple(coords.T)] = True
+    plateaus, _ = ndi.label(maxima, structure=np.ones((3,) * distance.ndim))
+    centers = []
+    for region in regionprops(plateaus):
+        points = region.coords
+        # argmin resolves equidistant central voxels in coordinate order.
+        center = points[np.argmin(np.sum((points - points.mean(axis=0)) ** 2, axis=1))]
+        centers.append(center)
+    centers.sort(key=lambda c: (-distance[tuple(c)], *c))
+    selected = []
+    for center in centers:
+        if not selected or np.all(
+            np.max(np.abs(np.asarray(selected) - center), axis=1) >= min_distance
+        ):
+            selected.append(center)
+    return np.asarray(selected, dtype=int).reshape(-1, distance.ndim)
+
+
 def _deblend_3d_segmentation_advanced(binary):
     """
     Split touching 3D objects using a two-step watershed approach.
 
     Steps:
-    1. Global watershed on distance transform to separate main objects.
+    1. Global watershed seeded once per distance-maximum plateau.
     2. Refined watershed on elongated objects to split merged spots.
 
     Parameters
@@ -1111,12 +1145,11 @@ def _deblend_3d_segmentation_advanced(binary):
     peak_values = distance[tuple(coords_1.T)]
     min_dist = int(np.median(peak_values))
 
-    coords_2 = peak_local_max(
+    coords_2 = _distance_peak_centers(
         distance,
         footprint=np.ones((10, 10, 25)),
         min_distance=(min_dist * 2),
-        labels=binary,
-        exclude_border=True,
+        mask=binary,
     )
 
     marker_mask = np.zeros(distance.shape, dtype=bool)
@@ -1176,6 +1209,9 @@ def _deblend_3d_segmentation_advanced(binary):
 
         footprint_values = round(np.mean(normal_size_object))
 
+        # Elongation is independent evidence of merged spots: here spaced
+        # seeds along a ridge remain useful, unlike in the initial watershed.
+        # scikit-image 0.26 orders equal peaks stably in coordinate order.
         # Second watershed (elongated objects only)
         elongated_distance = ndi.distance_transform_edt(elongated_mask)
 

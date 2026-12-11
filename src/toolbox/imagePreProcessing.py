@@ -30,7 +30,7 @@ from datetime import datetime
 import numpy as np
 from dask.distributed import Client, LocalCluster
 from skimage import exposure, io
-from tifffile import imsave
+from tifffile import imwrite as imsave
 from tqdm import tqdm
 
 from core.saving import save_image_as_blocks

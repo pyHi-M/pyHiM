@@ -25,7 +25,7 @@ import sys
 
 import numpy as np
 from skimage import io
-from tifffile import imsave
+from tifffile import imwrite as imsave
 from tqdm import tqdm
 
 from core.saving import save_image_as_blocks
