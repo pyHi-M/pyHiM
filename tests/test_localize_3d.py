@@ -3,6 +3,7 @@
 """
 Check the non regression of Localize3D feature"""
 
+import multiprocessing
 import shutil
 from pathlib import Path
 
@@ -105,5 +106,8 @@ def test_reduce_planes_stardist(tmp_path):
     _check_localizations_3d(tmp_path, "reduce_planes_stardist")
 
 
-def test_reduce_planes_thresholding(tmp_path):
+def test_reduce_planes_thresholding(tmp_path, monkeypatch):
+    # Exercise the CPU count that previously split the distance transform
+    # into chunks and dropped an RT26 spot.
+    monkeypatch.setattr(multiprocessing, "cpu_count", lambda: 64)
     _check_localizations_3d(tmp_path, "reduce_planes_thresholding")
