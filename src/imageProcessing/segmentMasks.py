@@ -57,7 +57,6 @@ from skimage import measure
 from skimage.feature import peak_local_max
 from skimage.measure import label, regionprops
 from skimage.segmentation import watershed
-from skimage.util.apply_parallel import apply_parallel
 from stardist import random_label_cmap
 from stardist.models import StarDist2D, StarDist3D
 from tqdm import trange
@@ -1063,7 +1062,8 @@ def _deblend_3d_segmentation(binary):
     binary = binary > 0
     print_log(" > Constructing distance matrix from 3D binary mask...")
 
-    distance = apply_parallel(ndi.distance_transform_edt, binary)
+    # Nearest background voxels can lie outside an individual chunk.
+    distance = ndi.distance_transform_edt(binary)
 
     print_log(" > Deblending sources in 3D by watersheding...")
     coords = peak_local_max(distance, footprint=np.ones((10, 10, 25)), labels=binary)
@@ -1133,7 +1133,8 @@ def _deblend_3d_segmentation_advanced(binary):
 
     # First watershed
     print_log(" > Deblending sources in 3D by watersheding (part 1)...")
-    distance = apply_parallel(ndi.distance_transform_edt, binary)
+    # Nearest background voxels can lie outside an individual chunk.
+    distance = ndi.distance_transform_edt(binary)
 
     coords_1 = peak_local_max(
         distance,

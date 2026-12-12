@@ -1,9 +1,14 @@
 """Synthetic checks for distance-transform watershed markers."""
 
+import multiprocessing
+from unittest.mock import Mock
+
 import numpy as np
+import pytest
 from scipy import ndimage as ndi
 from skimage.segmentation import watershed
 
+from imageProcessing import segmentMasks
 from imageProcessing.segmentMasks import _distance_peak_centers
 
 
@@ -40,3 +45,24 @@ def test_empty_mask_has_no_markers():
     mask = np.zeros((9, 9, 9), dtype=bool)
     centers = _distance_peak_centers(mask.astype(float), np.ones((3, 3, 3)), 2, mask)
     assert centers.shape == (0, 3)
+
+
+@pytest.mark.parametrize(
+    "deblend",
+    [
+        segmentMasks._deblend_3d_segmentation,
+        segmentMasks._deblend_3d_segmentation_advanced,
+    ],
+)
+def test_deblending_uses_full_volume_distances(deblend, monkeypatch):
+    z, y, x = np.ogrid[:40, :64, :64]
+    # This sphere crosses the old chunk boundaries away from its center.
+    mask = (z - 15) ** 2 + (y - 17) ** 2 + (x - 17) ** 2 <= 5**2
+    monkeypatch.setattr(multiprocessing, "cpu_count", lambda: 64)
+    find_peaks = Mock(wraps=segmentMasks.peak_local_max)
+    monkeypatch.setattr(segmentMasks, "peak_local_max", find_peaks)
+
+    deblend(mask)
+
+    (distance,), _ = find_peaks.call_args_list[0]
+    np.testing.assert_array_equal(distance, ndi.distance_transform_edt(mask))
