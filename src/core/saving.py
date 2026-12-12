@@ -380,6 +380,9 @@ def heatmap(
         ax = plt.gca()
 
     # Plot the heatmap
+    # Matplotlib cannot set color limits from masked constants. Keep missing
+    # cells missing while passing a plain array to its normalization code.
+    data = np.ma.filled(np.ma.masked_invalid(data), np.nan)
     im = ax.imshow(data, **kwargs)
     # Create colorbar
     cbar = ax.figure.colorbar(im, ax=ax, **cbar_kw)
@@ -464,8 +467,16 @@ def annotate_heatmap(
     texts = []
     for i in range(data.shape[0]):
         for j in range(data.shape[1]):
-            new_kwargs.update(color=textcolors[int(im.norm(data[i, j]) > threshold)])
-            text = im.axes.text(j, i, valfmt(data[i, j], None), **new_kwargs)
+            value = data[i, j]
+            if np.ma.is_masked(value) or not np.isfinite(value):
+                # Preserve the existing label for an absent focal plane.
+                label = "--"
+                color = textcolors[0]
+            else:
+                label = valfmt(value, None)
+                color = textcolors[int(im.norm(value) > threshold)]
+            new_kwargs.update(color=color)
+            text = im.axes.text(j, i, label, **new_kwargs)
             texts.append(text)
 
     return texts

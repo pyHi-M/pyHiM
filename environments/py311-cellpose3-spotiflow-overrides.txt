@@ -1,0 +1,6 @@
+# Override the parent's Matplotlib pin to remove PyParsing deprecations.
+matplotlib==3.10.8
+# Keep regeneration on the Git revisions validated by this lock. The parent's
+# floating branches may advance independently.
+apifish @ git+https://github.com/apiFISH/apiFISH.git@32cd55c1b87622a7e0306cdf025bfb87f8318fea
+traceratops @ git+https://github.com/pyHi-M/traceratops.git@af90263a207e97218d1412e9dee4f253cc61eabf

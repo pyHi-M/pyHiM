@@ -91,7 +91,6 @@ def _show_image_sources(
         y,
         c=flux,
         s=50,
-        facecolors="none",
         cmap="jet",
         marker="x",
         vmin=vmin,
@@ -822,7 +821,11 @@ def segment_masks(
             detected_spots = []
             for result in results:
                 detected_spots.append(len(result))
-                barcodes_coordinates = vstack([barcodes_coordinates, result])
+                # Each source table carries its own Photutils creation date.
+                # Keep the latest table's metadata when combining detections.
+                barcodes_coordinates = vstack(
+                    [barcodes_coordinates, result], metadata_conflicts="silent"
+                )
 
                 # saves results together into a single Table
                 barcodes_coordinates.write(
@@ -853,7 +856,9 @@ def segment_masks(
 
                 # gathers results from different barcodes and rois
                 if label == "barcode":
-                    barcodes_coordinates = vstack([barcodes_coordinates, output])
+                    barcodes_coordinates = vstack(
+                        [barcodes_coordinates, output], metadata_conflicts="silent"
+                    )
                     barcodes_coordinates.write(
                         barcode_out_file, format="ascii.ecsv", overwrite=True
                     )

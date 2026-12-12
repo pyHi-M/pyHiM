@@ -3,7 +3,9 @@
 This experimental environment starts from `development-python3.11` at
 `ee3ba9604f09d446c2ce8b684a343910ab3160f6`. It adds Cellpose 3.1.1.3 and
 Spotiflow 0.6.5 while preserving the package versions in
-`requirements-py311-resolved.txt`. The existing StarDist segmentation and
+`requirements-py311-resolved.txt`, except for Matplotlib 3.10.8. Matplotlib
+3.8.4 uses PyParsing APIs deprecated in the parent's PyParsing 3.3.3 pin.
+The existing StarDist segmentation and
 localization pipeline remains the default; this change prepares dependencies
 for future wrappers.
 
@@ -120,6 +122,7 @@ or incompatible versions of shared dependencies.
 | OpenCV headless | 4.11.0.86 | OpenCV 4.12 requires NumPy 2 on Python 3.11 |
 | Lightning | 2.5.2 | Compatible with the selected PyTorch and typing-extensions |
 | Zarr | 2.18.7 | Retain the Zarr 2 API used by this Spotiflow environment |
+| Matplotlib | 3.10.8 | Avoid deprecation warnings from Matplotlib 3.8.4 with PyParsing 3.3.3 |
 
 The CPU PyTorch index is recorded in the lock file. The uv install commands use
 `unsafe-best-match` because that index also mirrors packages such as certifi
@@ -136,8 +139,9 @@ lock with the matching torch/torchvision versions and test it independently.
 From the repository root, with uv and Python 3.11 available:
 
 ```bash
-uv pip compile --python-version 3.11 \
+uv pip compile --python 3.11 \
   environments/py311-cellpose3-spotiflow.in \
+  --overrides environments/py311-cellpose3-spotiflow-overrides.txt \
   --index https://download.pytorch.org/whl/cpu \
   --index-strategy unsafe-best-match --no-emit-package pyhim \
   --no-annotate --emit-index-url \
@@ -145,10 +149,15 @@ uv pip compile --python-version 3.11 \
 ```
 
 Review changes to the Git commit pins and all package versions, then reinstall
-in a fresh environment and rerun the full suite. The input file inherits the
-parent's development-branch references; regeneration may advance those commits.
+in a fresh environment and rerun the full suite. The override file pins the
+tested Git revisions and Matplotlib version while the input inherits the
+parent's other versions.
 The generated lock omits pyHiM itself so the installer can explicitly select
 the intended editable checkout.
+
+TensorFlow 2.12.1 still emits a Python 3.11 `sre_constants` deprecation from
+its own import code. It is an upstream warning; this environment retains
+TensorFlow 2.12.1 for compatibility with the parent's StarDist/apiFISH stack.
 
 ## Return to your working installation
 
