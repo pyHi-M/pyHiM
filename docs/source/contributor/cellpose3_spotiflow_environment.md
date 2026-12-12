@@ -167,3 +167,27 @@ deactivate
 ```
 
 The experimental checkout/environment can remain on disk for comparisons.
+
+## 3D segmentation interface
+
+`imageProcessing/segmentation3D.py` defines `Segmentation3D`. The mask and
+localization pipelines delegate segmentation to this class and retain their
+existing preprocessing, alignment, Gaussian fitting, measurements and saving.
+Both entry points return the existing `(foreground, labels)` tuple in ZYX
+coordinates. For localization with StarDist, both entries remain the same
+labeled array, as before.
+
+Select algorithms in the `segmentedObjects` section of `parameters.json`
+(including per-label overrides):
+
+```json
+{
+  "mask_3d_method": "stardist",
+  "3Dmethod": "stardist"
+}
+```
+
+`mask_3d_method` defaults to `stardist`; `3Dmethod` retains its existing default
+and also supports the existing `thresholding` localization algorithm. Unknown
+methods raise a descriptive error. Cellpose and Spotiflow are not implemented
+in this interface yet. Add their methods to `Segmentation3D` in the next iteration.

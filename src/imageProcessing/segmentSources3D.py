@@ -55,10 +55,9 @@ from core.saving import _plot_image_3d
 from imageProcessing.alignImages import apply_xy_shift_3d_images
 from imageProcessing.imageProcessing import image_adjust, preprocess_3d_image
 from imageProcessing.makeProjections import reinterpolate_z
+from imageProcessing.segmentation3D import Segmentation3D
 from imageProcessing.segmentMasks import (
     _deblend_3d_segmentation_advanced,
-    _segment_3d_volumes_by_thresholding,
-    _segment_3d_volumes_stardist,
 )
 
 # =============================================================================
@@ -192,31 +191,9 @@ class Localize3D:
         )
 
     def _segment_3d_volumes(self, image_3d_aligned):
-        p = self.p
-
-        if p["3Dmethod"] == "stardist":
-            binary = _segment_3d_volumes_stardist(
-                image_3d_aligned,
-                axis_norm=(0, 1, 2),
-                model_dir=p["stardist_basename"],
-                model_name=p["stardist_network"],
-            )
-            segmented_image_3d = binary
-        else:
-            binary, segmented_image_3d = _segment_3d_volumes_by_thresholding(
-                image_3d_aligned,
-                threshold_over_std=p["threshold_over_std"],
-                sigma=p["sigma"],
-                box_size=p["boxSize"],
-                area_min=p["area_min"],
-                area_max=p["area_max"],
-                nlevels=p["nlevels"],
-                contrast=p["contrast"],
-                deblend_3d=True,
-                parallel_execution=self.inner_parallel_loop,
-            )
-
-        return binary, segmented_image_3d
+        return Segmentation3D().segment_sources(
+            image_3d_aligned, self.p, self.inner_parallel_loop
+        )
 
     def segment_sources_3d_file(self, filename_to_process, data_path, seg_params):
         p = self.p

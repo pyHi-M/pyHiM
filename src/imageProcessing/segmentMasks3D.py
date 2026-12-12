@@ -29,7 +29,7 @@ from core.pyhim_logging import print_log, print_session_name, write_string_to_fi
 from core.saving import plot_raw_images_and_labels
 from imageProcessing.alignImages import apply_shift_3d_images
 from imageProcessing.makeProjections import reinterpolate_z
-from imageProcessing.segmentMasks import _segment_3d_masks
+from imageProcessing.segmentation3D import Segmentation3D
 
 # =============================================================================
 # CLASSES
@@ -52,39 +52,7 @@ class Mask3D:
         self.single_file_to_process = None
 
     def _segment_3d_volumes(self, image_3d, seg_params: SegmentationParams, label: str):
-        if seg_params.stardist_basename is not None and os.path.exists(
-            seg_params.stardist_basename
-        ):
-            base_dir = seg_params.stardist_basename
-        else:
-            base_dir = os.path.join(
-                os.path.dirname(os.path.realpath(__file__)),
-                os.pardir,
-                "stardist_models",
-            )
-
-        default_model_name = (
-            "DAPI_3D_stardist_17032021_deconvolved"
-            if "dapi" in label.lower()
-            else "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
-        )
-
-        if seg_params.stardist_network3D is not None and os.path.exists(
-            os.path.join(base_dir, seg_params.stardist_network3D)
-        ):
-            model_name = seg_params.stardist_network3D
-        else:
-            model_name = default_model_name
-        binary, segmented_image_3d = _segment_3d_masks(
-            image_3d,
-            axis_norm=(0, 1, 2),
-            pmin=1,
-            pmax=99.8,
-            model_dir=base_dir,
-            model_name=model_name,
-        )
-
-        return binary, segmented_image_3d
+        return Segmentation3D().segment_masks(image_3d, seg_params, label)
 
     def segment_masks_3d_file(
         self,
