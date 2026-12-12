@@ -1,0 +1,17 @@
+# Run from the repository root; the parent file includes an editable pyHiM install.
+# Preserve the scientific stack validated on development-python3.11.
+-r ../requirements-py311-resolved.txt
+
+cellpose==3.1.1.3
+spotiflow==0.6.5
+
+# apiFISH's TensorFlow 2.12 requires typing-extensions <4.6. Newer PyTorch
+# versions require newer typing-extensions; keep this tested CPU-compatible pair.
+torch==2.1.2
+torchvision==0.16.2
+
+# OpenCV 4.12 requires NumPy 2 on Python >=3.9; retain the parent's NumPy 1.24.3.
+opencv-python-headless==4.11.0.86
+
+# Spotiflow currently uses the Zarr 2 API.
+zarr>=2.18,<3
