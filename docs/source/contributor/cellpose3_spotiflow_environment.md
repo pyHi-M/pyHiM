@@ -1,0 +1,160 @@
+# Python 3.11 environment for Cellpose 3 and Spotiflow
+
+This experimental environment starts from `development-python3.11` at
+`1ae9a021545fc66c5927f91e755cf73a28755de0`. It adds Cellpose 3.1.1.3 and
+Spotiflow 0.6.5 while preserving the package versions in
+`requirements-py311-resolved.txt`. The existing StarDist segmentation and
+localization pipeline remains the default; this change prepares dependencies
+for future wrappers.
+
+The lock file `environments/py311-cellpose3-spotiflow-cpu.txt` targets **Python
+3.11 on Linux x86_64, CPU execution**. It pins the apiFISH and traceratops Git
+dependencies to commits instead of following their development branches.
+Other platforms and CUDA builds require separate validation. Cellpose 4 will
+need its own environment because Cellpose 3 and 4 are versions of the same
+installed package.
+
+## Install alongside your working pyHiM
+
+Use a separate checkout and a new environment. The following commands do not
+change your working checkout, Conda environment, `.venv`, or shell startup files.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if
+needed. uv can download Python 3.11 automatically.
+
+```bash
+mkdir -p "$HOME/Repositories"
+cd "$HOME/Repositories"
+git clone --branch cellpose/spotiflow/environments --recurse-submodules \
+  https://github.com/pyHi-M/pyHiM.git pyHiM-cellpose3-spotiflow
+cd pyHiM-cellpose3-spotiflow
+
+bash install_pyhim_cellpose3_spotiflow_uv.sh \
+  "$HOME/.venvs/pyhim311-cellpose3-spotiflow"
+source "$HOME/.venvs/pyhim311-cellpose3-spotiflow/bin/activate"
+```
+
+The installer refuses to overwrite an existing path. Choose another new path
+for another experiment. It installs the complete locked environment, an editable
+copy of this checkout, and checks dependency consistency and mixed imports.
+It does not download pretrained Cellpose or Spotiflow models.
+
+Older pyHiM installations sometimes set a global `PYTHONPATH`. Clear it for
+commands below so it cannot load code from your working installation:
+
+```bash
+env -u PYTHONPATH python -c \
+  "import sys, pyHiM; print(sys.executable); print(pyHiM.__file__)"
+env -u PYTHONPATH pyhim --help
+uv pip check --python "$VIRTUAL_ENV/bin/python"
+```
+
+Check that both paths point to the new environment/checkout. Run commands from
+this checkout's root. The older `environment.yml` and `install_pyhim_uv.sh`
+describe a different setup; use the new installer for this experiment.
+
+## Run the tests
+
+```bash
+git submodule update --init --recursive
+
+# Fast checks of Cellpose, Spotiflow, and StarDist in the same process.
+# No external model weights are needed.
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
+  python -m pytest tests/test_segmentation_environment.py -q
+
+# Run the full pyHiM suite with the optional dependencies installed.
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
+  TF_NUM_INTRAOP_THREADS=2 TF_NUM_INTEROP_THREADS=2 \
+  python -m pytest tests/ -q
+```
+
+The new checks execute an untrained Cellpose 3 model and small untrained
+Spotiflow models in 2D and 3D. They verify execution, dimensions, and output
+types, not detection accuracy. The existing suite exercises pyHiM's pipeline
+and bundled StarDist models. The new checks skip when Cellpose or Spotiflow is
+absent, so normal pyHiM installations can still run the suite.
+
+Pretrained model inference on representative DAPI/DNA-FISH data and GPU
+coexistence remain separate validation steps. Cellpose downloads its models
+from `www.cellpose.org`; Spotiflow 0.6.5 downloads them from GitHub releases.
+Those downloads need network access and a writable cache. These environment
+tests do not establish that the backends are integrated into pyHiM commands.
+
+## Optional: install pyHiM first, add the tools later
+
+Instead of the installer above, use the same lock as constraints to create
+a base environment without Cellpose, Spotiflow, or their unneeded dependencies:
+
+```bash
+pyhim_seg_env="$HOME/.venvs/pyhim311-segmentation-staged"
+# Pick a path that does not exist; keep your working environment intact.
+uv venv --python 3.11 "$pyhim_seg_env"
+uv pip install --python "$pyhim_seg_env/bin/python" \
+  --index-strategy unsafe-best-match \
+  -c environments/py311-cellpose3-spotiflow-cpu.txt -e . traceratops pytest
+uv pip check --python "$pyhim_seg_env/bin/python"
+```
+
+When ready, install the complete environment into that same experimental path:
+
+```bash
+uv pip install --python "$pyhim_seg_env/bin/python" \
+  --index-strategy unsafe-best-match \
+  -r environments/py311-cellpose3-spotiflow-cpu.txt -e .
+uv pip check --python "$pyhim_seg_env/bin/python"
+source "$pyhim_seg_env/bin/activate"
+```
+
+Then run the tests above. This second step uses the full lock rather than an
+unconstrained `pip install cellpose spotiflow`, which could select Cellpose 4
+or incompatible versions of shared dependencies.
+
+## Why these versions
+
+| Component | Locked version | Reason |
+|---|---|---|
+| TensorFlow / Keras | 2.12.1 / 2.12.0 | Preserve the Python 3.11 parent's tested StarDist/apiFISH stack |
+| NumPy / typing-extensions | 1.24.3 / 4.5.0 | Preserve TensorFlow 2.12's constraints |
+| PyTorch / torchvision | 2.1.2+cpu / 0.16.2+cpu | Matched pair compatible with those constraints |
+| Cellpose / Spotiflow | 3.1.1.3 / 0.6.5 | First combined environment under evaluation |
+| OpenCV headless | 4.11.0.86 | OpenCV 4.12 requires NumPy 2 on Python 3.11 |
+| Lightning | 2.5.2 | Compatible with the selected PyTorch and typing-extensions |
+| Zarr | 2.18.7 | Retain the Zarr 2 API used by this Spotiflow environment |
+
+The CPU PyTorch index is recorded in the lock file. The uv install commands use
+`unsafe-best-match` because that index also mirrors packages such as certifi
+and tqdm; uv must consider PyPI to find the exact locked versions. The full
+installation pins every dependency and both Git revisions.
+
+For GPU experiments, do
+not replace these pins with the latest PyTorch or `tensorflow[and-cuda]`:
+that would change the environment being evaluated. Prepare a separate CUDA
+lock with the matching torch/torchvision versions and test it independently.
+
+## Regenerate the lock
+
+From the repository root, with uv and Python 3.11 available:
+
+```bash
+uv pip compile --python-version 3.11 \
+  environments/py311-cellpose3-spotiflow.in \
+  --index https://download.pytorch.org/whl/cpu \
+  --index-strategy unsafe-best-match --no-emit-package pyhim \
+  --no-annotate --emit-index-url \
+  -o environments/py311-cellpose3-spotiflow-cpu.txt
+```
+
+Review changes to the Git commit pins and all package versions, then reinstall
+in a fresh environment and rerun the full suite. The input file inherits the
+parent's development-branch references; regeneration may advance those commits.
+The generated lock omits pyHiM itself so the installer can explicitly select
+the intended editable checkout.
+
+## Return to your working installation
+
+```bash
+deactivate
+# Activate your usual pyHiM environment and return to its original checkout.
+```
+
+The experimental checkout/environment can remain on disk for comparisons.
