@@ -102,7 +102,7 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |3dAP_flux_min|Set threshold to keep a source detected in YZ|
 |3dAP_window|construct a YZ image by summing from xPlane-window:xPlane+window|
 |3DGaussianfitWindow|Set size of window in xy to extract 3D subVolume, in px. 3 means subvolume will be 7x7.|
-|3Dmethod|Select which segmentation method to use for the 3D source segmentation between `stardist` or just by thresholding|
+|3Dmethod|Select which segmentation method to use for the 3D source segmentation between `stardist`, `thresholding`, or `spotiflow`|
 
 
 #### Cellpose 3 mask parameters
@@ -161,6 +161,16 @@ invalid model names and missing local weights files raise errors.
 Weights download separately from the package. Follow the
 [installation cache and first-download instructions](../getting_started/quick_install.md#optional-cellpose-3-environment-and-model-cache),
 then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
+
+#### Spotiflow localization parameters
+
+Set `common.segmentedObjects.3Dmethod` (or its barcode label override) to
+`"spotiflow"`. The nested `spotiflow` object accepts `model`, `model_path`,
+`prob_thresh`, `min_distance`, `subpix`, `device`, `max_tile_size`, and
+`window_radius`. See the [complete defaults, JSON example and coordinate semantics](../getting_started/tutorials/spotiflow.md).
+The primary table gains `spotiflow_probability`; StarDist/thresholding rows use
+NaN. Native Spotiflow coordinates are saved separately for comparison with the
+Gaussian-refined primary coordinates.
 
 ### 5. buildsPWDmatrix
 

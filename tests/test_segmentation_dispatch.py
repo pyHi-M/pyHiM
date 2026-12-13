@@ -40,4 +40,4 @@ def test_unknown_algorithms():
     with pytest.raises(ValueError, match="mask_3d_method"):
         segmenter.segment_masks(None, params, "DAPI")
     with pytest.raises(ValueError, match="3Dmethod"):
-        segmenter.segment_sources(None, {"3Dmethod": "spotiflow"})
+        segmenter.segment_sources(None, {"3Dmethod": "invalid"})

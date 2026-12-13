@@ -7,7 +7,7 @@ Spotiflow 0.6.5 while preserving the package versions in
 3.8.4 uses PyParsing APIs deprecated in the parent's PyParsing 3.3.3 pin.
 The existing StarDist segmentation and
 localization pipeline remains the default. Cellpose 3 is available as an
-optional mask_3d backend; Spotiflow integration is future work.
+optional mask_3d backend; Spotiflow is available as an optional localize_3d backend.
 
 The lock file `environments/py311-cellpose3-spotiflow-cpu.txt` targets **Python
 3.11 on Linux x86_64, CPU execution**. It pins the apiFISH and traceratops Git
@@ -173,9 +173,10 @@ The experimental checkout/environment can remain on disk for comparisons.
 `imageProcessing/segmentation3D.py` defines `Segmentation3D`. The mask and
 localization pipelines delegate segmentation to this class and retain their
 existing preprocessing, alignment, Gaussian fitting, measurements and saving.
-Both entry points return the existing `(foreground, labels)` tuple in ZYX
-coordinates. For localization with StarDist, both entries remain the same
-labeled array, as before.
+Mask methods return the existing `(foreground, labels)` tuple in ZYX
+coordinates. Source methods return volumes for StarDist/thresholding or a
+`PointDetections3D` result for Spotiflow. For localization with StarDist, both
+volume entries remain the same labeled array, as before.
 
 Select algorithms in the `segmentedObjects` section of `parameters.json`
 (including per-label overrides):
@@ -190,7 +191,7 @@ Select algorithms in the `segmentedObjects` section of `parameters.json`
 `mask_3d_method` defaults to `stardist`; `3Dmethod` retains its existing default
 and also supports the existing `thresholding` localization algorithm. Unknown
 methods raise a descriptive error. Cellpose 3 is available for masks as described
-below. Spotiflow localization remains future work.
+below. See the [Spotiflow localization guide](../getting_started/tutorials/spotiflow.md).
 
 
 ## Cellpose 3 masks
@@ -263,3 +264,20 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
 These automated tests use controlled model outputs and need no weights download.
 They verify configuration, voxel geometry and saved instance IDs. Pretrained
 segmentation quality on representative DAPI images must be assessed separately.
+
+
+## Updating an existing experimental environment for Spotiflow
+
+The localization schema now requires the coordinated traceratops update. After
+pulling this branch, activate your experimental environment and update from the
+lock (the installer refuses existing paths):
+
+```bash
+uv pip install --python "$VIRTUAL_ENV/bin/python" \
+  --index-strategy unsafe-best-match \
+  -r environments/py311-cellpose3-spotiflow-cpu.txt -e .
+uv pip check --python "$VIRTUAL_ENV/bin/python"
+```
+
+The lock pins the traceratops probability-schema commit so this works before
+its PR is merged. See [Spotiflow settings, coordinates and probabilities](../getting_started/tutorials/spotiflow.md).
