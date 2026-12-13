@@ -105,6 +105,63 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |3Dmethod|Select which segmentation method to use for the 3D source segmentation between `stardist` or just by thresholding|
 
 
+#### Cellpose 3 mask parameters
+
+Place these settings in `common.segmentedObjects` or the corresponding
+per-label override. The nested keys below are entries of the `cellpose` object.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `mask_3d_method` | `"stardist"` | Choose `"stardist"` or `"cellpose"` for `mask_3d` |
+| `cellpose.model_type` | `"nuclei"` | Built-in Cellpose 3 model name; `"cyto3"` is another option |
+| `cellpose.pretrained_model` | `null` | Local weights path; takes precedence over `model_type` |
+| `cellpose.diameter` | `30.0` | Positive expected nucleus diameter in XY pixels |
+| `cellpose.cellprob_threshold` | `0.0` | Finite model score threshold; lower includes more foreground |
+| `cellpose.min_size` | `15` | Positive integer minimum object size passed to Cellpose |
+| `cellpose.batch_size` | `1` | Positive integer inference patch batch size |
+| `cellpose.device` | `"cpu"` | Only supported device in the current experimental environment |
+
+```json
+{
+  "common": {
+    "segmentedObjects": {
+      "mask_3d_method": "cellpose",
+      "cellpose": {
+        "model_type": "nuclei",
+        "pretrained_model": null,
+        "diameter": 30.0,
+        "cellprob_threshold": 0.0,
+        "min_size": 15,
+        "batch_size": 1,
+        "device": "cpu"
+      }
+    }
+  }
+}
+```
+
+Merge these keys into your existing file; retain acquisition, alignment,
+and other settings. Per-label values under `labels.DAPI.segmentedObjects`
+(or `labels.mask.segmentedObjects`) override the common values.
+Only `mask_3d_method: "cellpose"` is required to switch backends; all settings
+inside `cellpose` are optional and the example shows their defaults.
+
+Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
+0.1 µm/pixel suggests `60.0`. It is not automatically estimated in 3D.
+`cellprob_threshold` is a model score threshold, not a calibrated probability.
+Anisotropy is computed from `acquisition.pixelSizeZ * acquisition.zBinning /
+acquisition.pixelSizeXY`. Use the correct acquisition values for your images.
+`3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
+to switch between `"stardist"` (default) and `"cellpose"`.
+
+Cellpose uses grayscale 3D inference and its own normalization. Its 2D
+`flow_threshold` setting is unused in 3D and is not exposed here. Unknown options,
+invalid model names and missing local weights files raise errors.
+
+Weights download separately from the package. Follow the
+[installation cache and first-download instructions](../getting_started/quick_install.md#optional-cellpose-3-environment-and-model-cache),
+then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
+
 ### 5. buildsPWDmatrix
 
 |Parameter name|Used to|

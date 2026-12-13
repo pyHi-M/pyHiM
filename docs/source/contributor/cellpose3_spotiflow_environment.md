@@ -236,7 +236,10 @@ Weights are **not included in the Cellpose package**. Selecting a built-in
 model such as `nuclei` or `cyto3` downloads its weights on first use from
 `https://www.cellpose.org/models`, and subsequent runs use the cache at
 `~/.cellpose/models`. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting Python
-to choose a writable cache. You can prefetch the default model in your active
+to choose a writable cache. To retain it across terminal sessions, add the export
+to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh), following the
+[installation environment-variable instructions](../getting_started/quick_install.md#optional-cellpose-3-environment-and-model-cache).
+Batch jobs must export it explicitly. You can prefetch the default model in your active
 experimental environment:
 
 ```bash
