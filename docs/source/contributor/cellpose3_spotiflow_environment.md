@@ -6,8 +6,8 @@ Spotiflow 0.6.5 while preserving the package versions in
 `requirements-py311-resolved.txt`, except for Matplotlib 3.10.8. Matplotlib
 3.8.4 uses PyParsing APIs deprecated in the parent's PyParsing 3.3.3 pin.
 The existing StarDist segmentation and
-localization pipeline remains the default; this change prepares dependencies
-for future wrappers.
+localization pipeline remains the default. Cellpose 3 is available as an
+optional mask_3d backend; Spotiflow integration is future work.
 
 The lock file `environments/py311-cellpose3-spotiflow-cpu.txt` targets **Python
 3.11 on Linux x86_64, CPU execution**. It pins the apiFISH and traceratops Git
@@ -189,5 +189,74 @@ Select algorithms in the `segmentedObjects` section of `parameters.json`
 
 `mask_3d_method` defaults to `stardist`; `3Dmethod` retains its existing default
 and also supports the existing `thresholding` localization algorithm. Unknown
-methods raise a descriptive error. Cellpose and Spotiflow are not implemented
-in this interface yet. Add their methods to `Segmentation3D` in the next iteration.
+methods raise a descriptive error. Cellpose 3 is available for masks as described
+below. Spotiflow localization remains future work.
+
+
+## Cellpose 3 masks
+
+Set `common.segmentedObjects.mask_3d_method` to `"cellpose"` (or use the
+corresponding per-label override). StarDist remains the default. Example
+`segmentedObjects` settings:
+
+```json
+{
+  "mask_3d_method": "cellpose",
+  "cellpose": {
+    "model_type": "nuclei",
+    "pretrained_model": null,
+    "diameter": 30.0,
+    "cellprob_threshold": 0.0,
+    "min_size": 15,
+    "batch_size": 1,
+    "device": "cpu"
+  }
+}
+```
+
+All settings shown are defaults. Diameter is in XY pixels, must be positive,
+and should be tuned to the nuclei in your images; size is not automatically
+estimated in 3D. `min_size` is Cellpose's minimum object size; `batch_size`
+controls inference patch batches. `cellprob_threshold` is a model score,
+not a calibrated probability. Cellpose's `flow_threshold` does not apply to
+3D inference and is not exposed here. Unknown options raise errors.
+
+The adapter uses grayscale 3D inference and Cellpose normalization. Anisotropy
+is computed as `pixelSizeZ * zBinning / pixelSizeXY`, after Z subsampling.
+It returns foreground and instance arrays in the input ZYX coordinates.
+Touching instances retain separate IDs; IDs are renumbered consecutively
+before saving. Saved 3D NPY masks, 2D maximum projections, names and plots
+use the existing mask pipeline. The existing StarDist relabeling is retained.
+The current lock supports CPU only; GPU packages and validation are deferred.
+A model is reused for successive images within the same Mask3D instance.
+
+### Weights and offline use
+
+Weights are **not included in the Cellpose package**. Selecting a built-in
+model such as `nuclei` or `cyto3` downloads its weights on first use from
+`https://www.cellpose.org/models`, and subsequent runs use the cache at
+`~/.cellpose/models`. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting Python
+to choose a writable cache. You can prefetch the default model in your active
+experimental environment:
+
+```bash
+export CELLPOSE_LOCAL_MODELS_PATH="$HOME/.cache/pyhim-cellpose/models"
+python -c 'from cellpose import models; models.CellposeModel(gpu=False, model_type="nuclei")'
+```
+
+For offline inference, transfer a compatible Cellpose 3 weights file to the
+machine and set `cellpose.pretrained_model` to its absolute path. This takes
+precedence over `model_type`. Missing files and unknown built-in model names
+raise errors rather than falling back to another model. A failed download
+requires checking network access to the model host or supplying local weights.
+
+Run the adapter and saved-output checks with:
+
+```bash
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
+  python -m pytest tests/test_cellpose_masks.py -q
+```
+
+These automated tests use controlled model outputs and need no weights download.
+They verify configuration, voxel geometry and saved instance IDs. Pretrained
+segmentation quality on representative DAPI images must be assessed separately.

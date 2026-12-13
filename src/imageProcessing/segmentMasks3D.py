@@ -22,6 +22,7 @@ from datetime import datetime
 import numpy as np
 from scipy.ndimage import label
 from skimage import io
+from skimage.segmentation import relabel_sequential
 
 from core.data_manager import create_folder
 from core.parameters import AcquisitionParams, SegmentationParams, load_alignment_dict
@@ -44,6 +45,7 @@ class Mask3D:
     ):
         self.current_param = param
         self.parallel = parallel
+        self.segmenter = Segmentation3D()
 
         self.dict_shifts = None
         self.dict_shifts_available = None
@@ -51,8 +53,10 @@ class Mask3D:
         self.inner_parallel_loop = None
         self.single_file_to_process = None
 
-    def _segment_3d_volumes(self, image_3d, seg_params: SegmentationParams, label: str):
-        return Segmentation3D().segment_masks(image_3d, seg_params, label)
+    def _segment_3d_volumes(
+        self, image_3d, seg_params: SegmentationParams, label: str, acq_params=None
+    ):
+        return self.segmenter.segment_masks(image_3d, seg_params, label, acq_params)
 
     def segment_masks_3d_file(
         self,
@@ -113,7 +117,9 @@ class Mask3D:
             }
 
         # segments 3D volumes
-        _, segmented_image_3d = self._segment_3d_volumes(image_3d, seg_params, label)
+        _, segmented_image_3d = self._segment_3d_volumes(
+            image_3d, seg_params, label, acq_params
+        )
 
         number_masks = np.max(segmented_image_3d)
         print_log(f"$ Number of masks detected: {number_masks}")
@@ -152,9 +158,14 @@ class Mask3D:
             print_log(f"\t3D:{npy_labeled_image_filename_3d}")
 
             # relabels masks with a unique ID
-            segmented_image_3d = relabel_masks(
-                segmented_image_3d, connectivity=3, distance=3
-            )
+            if seg_params.mask_3d_method == "cellpose":
+                segmented_image_3d = relabel_sequential(segmented_image_3d)[0].astype(
+                    np.int32
+                )
+            else:
+                segmented_image_3d = relabel_masks(
+                    segmented_image_3d, connectivity=3, distance=3
+                )
             # saves 3D image
             np.save(npy_labeled_image_filename_3d, segmented_image_3d)
 

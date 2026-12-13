@@ -36,7 +36,7 @@ def test_mask_default_and_contract(monkeypatch):
 
 def test_unknown_algorithms():
     segmenter = Segmentation3D()
-    params = SegmentationParams.from_dict({"mask_3d_method": "cellpose"})
+    params = SegmentationParams.from_dict({"mask_3d_method": "invalid"})
     with pytest.raises(ValueError, match="mask_3d_method"):
         segmenter.segment_masks(None, params, "DAPI")
     with pytest.raises(ValueError, match="3Dmethod"):

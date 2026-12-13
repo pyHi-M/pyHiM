@@ -5,6 +5,9 @@ Preprocessing, alignment, fitting and file output belong to their callers.
 """
 
 import os
+from importlib.metadata import version
+
+import numpy as np
 
 from imageProcessing.segmentMasks import (
     _segment_3d_masks,
@@ -16,11 +19,16 @@ from imageProcessing.segmentMasks import (
 class Segmentation3D:
     """Dispatch segmentation while preserving each pipeline's array contract."""
 
-    def segment_masks(self, image_3d, seg_params, label):
+    def __init__(self):
+        self._cellpose_models = {}
+
+    def segment_masks(self, image_3d, seg_params, label, acq_params=None):
         method = seg_params.mask_3d_method
+        if method == "cellpose":
+            return self.segment_masks_cellpose(image_3d, seg_params, acq_params)
         if method != "stardist":
             raise ValueError(
-                f"Unsupported mask_3d_method: {method!r}; expected 'stardist'"
+                f"Unsupported mask_3d_method: {method!r}; expected 'stardist' or 'cellpose'"
             )
         return self.segment_masks_stardist(image_3d, seg_params, label)
 
@@ -92,3 +100,96 @@ class Segmentation3D:
         )
         segmented_image_3d = binary
         return binary, segmented_image_3d
+
+    def segment_masks_cellpose(self, image_3d, seg_params, acq_params):
+        """Segment a grayscale ZYX volume with Cellpose 3 on CPU."""
+        if acq_params is None:
+            raise ValueError(
+                "Cellpose requires acquisition parameters for voxel spacing"
+            )
+        image = np.asarray(image_3d)
+        if image.ndim != 3 or min(image.shape) < 2 or not np.isfinite(image).all():
+            raise ValueError("Cellpose requires a finite ZYX volume with axes >= 2")
+        spacing = (acq_params.pixelSizeZ, acq_params.pixelSizeXY, acq_params.zBinning)
+        if not all(np.isfinite(v) and v > 0 for v in spacing):
+            raise ValueError(
+                "Cellpose requires positive finite voxel spacing and zBinning"
+            )
+        defaults = dict(
+            model_type="nuclei",
+            pretrained_model=None,
+            diameter=30.0,
+            cellprob_threshold=0.0,
+            min_size=15,
+            batch_size=1,
+            device="cpu",
+        )
+        options = seg_params.cellpose
+        if not isinstance(options, dict) or set(options) - set(defaults):
+            raise ValueError("Invalid or unknown cellpose settings")
+        settings = {**defaults, **options}
+        if settings["device"] != "cpu":
+            raise ValueError("This Cellpose environment supports device='cpu' only")
+        for name in ("diameter", "min_size", "batch_size"):
+            value = settings[name]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not np.isfinite(value)
+                or value <= 0
+            ):
+                raise ValueError(f"cellpose.{name} must be positive and finite")
+        for name in ("min_size", "batch_size"):
+            if int(settings[name]) != settings[name]:
+                raise ValueError(f"cellpose.{name} must be an integer")
+        if not isinstance(
+            settings["cellprob_threshold"], (int, float)
+        ) or not np.isfinite(settings["cellprob_threshold"]):
+            raise ValueError("cellpose.cellprob_threshold must be finite")
+        try:
+            from cellpose import models
+        except ImportError as exc:
+            raise ImportError(
+                "Install the pyHiM Cellpose 3 environment to select cellpose"
+            ) from exc
+        if version("cellpose").split(".")[0] != "3":
+            raise ValueError("mask_3d requires Cellpose 3")
+        weights = settings["pretrained_model"]
+        model_type = settings["model_type"]
+        if weights is not None:
+            weights = os.path.abspath(os.path.expanduser(weights))
+            if not os.path.isfile(weights):
+                raise FileNotFoundError(f"Cellpose weights not found: {weights}")
+        elif model_type not in models.MODEL_NAMES:
+            raise ValueError(f"Unknown Cellpose model_type: {model_type!r}")
+        key = (weights, model_type)
+        if key not in self._cellpose_models:
+            self._cellpose_models[key] = models.CellposeModel(
+                gpu=False,
+                pretrained_model=weights if weights else False,
+                model_type=None if weights else model_type,
+            )
+        model = self._cellpose_models[key]
+        labels, _, _ = model.eval(
+            image,
+            channels=[0, 0],
+            z_axis=0,
+            channel_axis=None,
+            do_3D=True,
+            anisotropy=spacing[0] * spacing[2] / spacing[1],
+            diameter=settings["diameter"],
+            normalize=True,
+            cellprob_threshold=settings["cellprob_threshold"],
+            min_size=int(settings["min_size"]),
+            batch_size=int(settings["batch_size"]),
+        )
+        labels = np.asarray(labels)
+        if (
+            labels.shape != image.shape
+            or not np.issubdtype(labels.dtype, np.integer)
+            or np.any(labels < 0)
+            or np.max(labels) > np.iinfo(np.int32).max
+        ):
+            raise ValueError("Cellpose returned invalid instance labels")
+        labels = labels.astype(np.int32)
+        return (labels > 0).astype(np.int32), labels
