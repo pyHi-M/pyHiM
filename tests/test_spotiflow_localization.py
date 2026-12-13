@@ -83,3 +83,15 @@ def test_point_export_and_native_coordinates(tmp_path, monkeypatch):
         final = primary[primary["Buid"] == native["Buid"]][0]
         for axis in ("zcentroid", "xcentroid", "ycentroid"):
             assert final[axis] == pytest.approx(native[axis] + 0.1, abs=1e-4)
+
+
+def test_legacy_traceratops_factory(monkeypatch):
+    from imageProcessing.segmentSources3D import new_localization_table
+
+    legacy = Table({"snr": [5.0]})
+    monkeypatch.setattr(
+        "imageProcessing.segmentSources3D.create_output_table", lambda: legacy.copy()
+    )
+    table = new_localization_table()
+    assert np.isnan(table["spotiflow_probability"][0])
+    assert table["snr"][0] == 5

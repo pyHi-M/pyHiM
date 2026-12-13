@@ -141,7 +141,7 @@ torchmetrics==1.9.0
 torchvision==0.16.2+cpu
 tornado==6.6.2
 tqdm==4.70.1
-traceratops @ git+https://github.com/pyHi-M/traceratops.git@bc7fd61d30dc4db2e97d703822b8002173234d8c
+traceratops @ git+https://github.com/pyHi-M/traceratops.git@774ee6dec02c18857d0799661e2fcdc16b6a8992
 typeguard==2.13.3
 typing-extensions==4.5.0
 typing-inspect==0.9.0

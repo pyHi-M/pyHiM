@@ -268,7 +268,9 @@ segmentation quality on representative DAPI images must be assessed separately.
 
 ## Updating an existing experimental environment for Spotiflow
 
-The localization schema now requires the coordinated traceratops update. After
+The coordinated traceratops update provides confidence filtering and plots.
+pyHiM also supports older traceratops table factories by appending the probability
+column itself, so existing environments can still export localizations. After
 pulling this branch, activate your experimental environment and update from the
 lock (the installer refuses existing paths):
 

@@ -1064,12 +1064,10 @@ def spot_quality_metrics(image_3d_aligned, mask_properties, return_indices=False
 
 
 def new_localization_table():
-    """Require the coordinated traceratops localization-schema update."""
+    """Append the probability field when using a pre-update traceratops build."""
     table = create_output_table()
     if "spotiflow_probability" not in table.colnames:
-        raise ImportError(
-            "Update traceratops using the experimental pyHiM environment lock; its localization schema requires spotiflow_probability"
-        )
+        table["spotiflow_probability"] = np.full(len(table), np.nan, dtype=np.float32)
     return table
 
 

@@ -1,7 +1,9 @@
 # Spotiflow 3D localization
 
 Use the [experimental Python 3.11 CPU environment](../../contributor/cellpose3_spotiflow_environment.md),
-including its pinned traceratops schema update. Set `3Dmethod` in the
+including its pinned traceratops confidence-analysis update. Older traceratops
+table factories are supported during export: pyHiM appends the probability
+column when missing. Update traceratops to use its new confidence filters/plots. Set `3Dmethod` in the
 `segmentedObjects` section to `"spotiflow"`. Merge this example into your
 existing `parameters.json`; retain acquisition, alignment and PSF settings:
 
@@ -101,3 +103,29 @@ routine tracing; scores are stored directly in the primary table.
 Biological validation, threshold calibration, and native-versus-Gaussian coordinate
 comparisons are deferred. Focused software checks verify identities, export and
 legacy schema compatibility without making accuracy claims.
+
+
+## Analyze or filter exported confidence
+
+Update the experimental environment from its lock to obtain the traceratops
+confidence tools. The pyHiM exporter also works with an older traceratops factory:
+it adds the probability column locally instead of rejecting an otherwise working
+installation. The updated traceratops is needed for these CLI options:
+
+```bash
+localization_analyzer -L Localizations.ecsv -o quality.png
+localization_analyzer -L Localizations.ecsv -o selected.png \
+  --spotiflow_probability_min 0.8 --spotiflow_missing drop
+trace_filter --input Trace.ecsv --localization_file Localizations.ecsv \
+  --spotiflow_probability_min 0.8 --spotiflow_missing keep
+printf '%s\n' first.ecsv second.ecsv | localization_merge \
+  -o merged.ecsv --spotiflow_probability_min 0.8 --spotiflow_missing keep
+```
+
+The threshold is inclusive and disabled by default. `keep` (default) retains
+missing/NaN confidence, including StarDist detections; `drop` requires finite
+scores meeting the cutoff. Analysis plots add a separate per-barcode confidence
+distribution with the cutoff marked. The analyzer also writes filtered localization
+ECSV when a cutoff is enabled. Trace filtering preserves the UUID link between
+retained trace rows and its saved localization table. SNR and other filters can
+still be used independently or together with confidence.
