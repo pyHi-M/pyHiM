@@ -132,3 +132,54 @@ uv pip compile --python 3.11 environments/py311-cellpose3-spotiflow-cpu.txt \
 ```
 
 Review changes and verify runtime on the target GPU before production use.
+
+## Automatic library initialization for normal pyHiM commands
+
+Cellpose GPU testing on an RTX 2080 Ti exposed a mixed-cuDNN failure: standalone
+PyTorch convolution succeeded, but importing TensorFlow-dependent pyHiM modules
+first caused cuDNN split libraries to resolve incompatible symbols. The normal
+CLI now initializes PyTorch before those imports when parameters select a
+Cellpose/Spotiflow backend with `device: "cuda"` or `"auto"`.
+
+For Linux CUDA wheels containing bundled cuDNN, pyHiM restarts its interpreter
+once with `LD_LIBRARY_PATH` set to the PyTorch wheel's private library directory
+and `LD_PRELOAD` removed. The same checkout and CLI arguments are retained. The
+parent shell is unchanged. Before importing the image-processing stack, it
+executes a small CUDA convolution to load cuDNN's matching components. It restores
+RNG state and releases the temporary tensors. A startup message reports the GPU
+and cuDNN version. An initialization error stops execution with its underlying
+exception instead of proceeding into a conflicting runtime.
+
+CPU and StarDist-only selections do not initialize PyTorch CUDA or restart the
+interpreter. `auto` on a machine without usable CUDA falls back to CPU; explicit
+`cuda` reports an error. Continue selecting a compatible GPU by UUID and keep
+TensorFlow on CPU for this initial shared environment. For example:
+
+```bash
+# Once after pulling this update: refresh the console entry point.
+uv pip install --python "$VIRTUAL_ENV/bin/python" --no-deps -e .
+
+export CUDA_VISIBLE_DEVICES="GPU-YOUR-COMPATIBLE-GPU-UUID"
+export PYHIM_TENSORFLOW_CPU=1
+pyhim -F /absolute/path/to/dataset -C mask_3d
+# Equivalent module invocation:
+python -m pyHiM -F /absolute/path/to/dataset -C mask_3d
+```
+
+The manual library-path/convolution wrapper is no longer needed for these CLI
+commands. Refreshing the editable install matters because `pyhim` now uses a
+bootstrap-aware console entry point. Merely activating an older console script
+can retain its previous entry point.
+
+Python API calls to `main([...])` never replace the caller's interpreter. For
+PyTorch GPU inference through the API, the caller must provide a compatible
+library search path at interpreter startup and call before importing TensorFlow;
+the CLI above automates that setup. A notebook/process that already imported TensorFlow cannot safely
+unload its CUDA libraries; pyHiM reports that constraint rather than restarting
+or terminating the caller.
+
+This change is covered by configuration, restart-environment, import-order,
+idempotence and CPU-fallback tests without GPU hardware. Hardware confirmation
+of the integrated startup still needs to be performed on the target machine.
+The preceding manual warmup workaround was confirmed by a user to complete
+Cellpose 3D inference and save masks on an RTX 2080 Ti.

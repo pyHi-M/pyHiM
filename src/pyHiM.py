@@ -4,17 +4,15 @@
 
 import os
 
-import core.function_caller as fc
 from _version import __version__
-from core.data_manager import DataManager
-from core.parameters import Parameters
+from core.gpu_runtime import prepare_gpu_runtime
 from core.pyhim_logging import Logger, print_log
 
 # from core.pyhim_logging import print_analyzing_label
 from core.run_args import RunArgs
 
 
-def main(command_line_arguments=None):
+def main(command_line_arguments=None, *, _allow_reexec=False):
     """Main function of pyHiM
 
     Parameters
@@ -25,6 +23,12 @@ def main(command_line_arguments=None):
         By default None.
     """
     run_args = RunArgs(command_line_arguments)
+    prepare_gpu_runtime(run_args, allow_reexec=_allow_reexec)
+
+    # TensorFlow/StarDist must be imported only after CUDA runtime preparation.
+    import core.function_caller as fc
+    from core.data_manager import DataManager
+    from core.parameters import Parameters
 
     logger = Logger(
         run_args.data_path,
@@ -244,7 +248,12 @@ def _log_available_gpus():
         if os.environ.get("PYHIM_TENSORFLOW_CPU") == "1":
             tf.config.set_visible_devices([], "GPU")
         gpus = tf.config.list_physical_devices("GPU")
-        print_log(f"TensorFlow detected {len(gpus)} GPU(s) available.")
+        if os.environ.get("PYHIM_TENSORFLOW_CPU") == "1":
+            print_log(
+                f"TensorFlow GPU use disabled; {len(gpus)} physical GPU(s) detected."
+            )
+        else:
+            print_log(f"TensorFlow detected {len(gpus)} GPU(s) available.")
     except Exception as exc:  # pragma: no cover - best effort reporting
         if os.environ.get("PYHIM_TENSORFLOW_CPU") == "1":
             raise RuntimeError(
@@ -256,6 +265,11 @@ def _log_available_gpus():
         )
 
 
-if __name__ == "__main__":
+def cli():
+    """Console/module entry point; only CLI calls may restart the interpreter."""
     print(f"[VERSION] pyHiM {__version__}")
-    main()
+    main(_allow_reexec=True)
+
+
+if __name__ == "__main__":
+    cli()
