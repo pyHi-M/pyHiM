@@ -85,6 +85,39 @@ def test_point_export_and_native_coordinates(tmp_path, monkeypatch):
     assert "backend=spotiflow: segmentation started" in run_log
     assert "backend=spotiflow: segmentation completed in" in run_log
     assert "cycle processing completed in" in run_log
+    import re
+
+    summaries = [line for line in run_log.splitlines() if ": TIMING " in line]
+    assert len(summaries) == len(seeds)
+    for line in summaries:
+        timings = {
+            name: float(value) for name, value in re.findall(r"(\w+)=([0-9.]+)s", line)
+        }
+        for stage in (
+            "image_loading",
+            "z_resampling",
+            "plane_selection_and_background",
+            "registration",
+            "preprocessing",
+            "segmentation",
+            "quality_measurements",
+            "gaussian_fitting",
+            "table_construction",
+            "plotting_and_image_output",
+            "native_audit_output",
+            "postprocessing",
+            "total",
+        ):
+            assert timings[stage] >= 0
+        assert timings["total"] == pytest.approx(
+            sum(
+                timings[stage]
+                for stage in ("preprocessing", "segmentation", "postprocessing")
+            ),
+            abs=0.002,
+        )
+    assert "folder table aggregation/export completed in" in run_log
+
     np.testing.assert_allclose(primary["spotiflow_probability"], 0.9)
     for path in audits:
         audit = Table.read(path, format="ascii.ecsv")
