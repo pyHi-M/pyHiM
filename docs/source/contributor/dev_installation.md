@@ -308,3 +308,7 @@ ln -s $HOME/Repositories/pyHiM/src/toolbox/file_handling/cleanHiM_run.py $HOME/b
   - `pre-commit clean`
   - `pre-commit autoupdate`
   - `pre-commit install`
+
+
+For separate CPU/NVIDIA environments and inference device selection, see
+[CPU and NVIDIA GPU environments](nvidia_gpu_environment.md).

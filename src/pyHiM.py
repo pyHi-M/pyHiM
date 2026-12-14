@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Main file of pyHiM, include the top-level mechanism."""
 
+import os
+
 import core.function_caller as fc
 from _version import __version__
 from core.data_manager import DataManager
@@ -239,9 +241,15 @@ def _log_available_gpus():
     try:
         import tensorflow as tf
 
+        if os.environ.get("PYHIM_TENSORFLOW_CPU") == "1":
+            tf.config.set_visible_devices([], "GPU")
         gpus = tf.config.list_physical_devices("GPU")
         print_log(f"TensorFlow detected {len(gpus)} GPU(s) available.")
     except Exception as exc:  # pragma: no cover - best effort reporting
+        if os.environ.get("PYHIM_TENSORFLOW_CPU") == "1":
+            raise RuntimeError(
+                "Cannot keep TensorFlow on CPU; start pyHiM in a fresh process before TensorFlow GPU initialization"
+            ) from exc
         print_log(
             f"Unable to determine GPU availability via TensorFlow: {exc}",
             status="WARN",

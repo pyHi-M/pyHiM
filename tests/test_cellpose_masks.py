@@ -9,9 +9,12 @@ from core.parameters import SegmentationParams
 from imageProcessing.segmentation3D import Segmentation3D
 
 
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
 @pytest.mark.parametrize("empty", [False, True])
-def test_cellpose_contract_and_geometry(monkeypatch, empty):
+def test_cellpose_contract_and_geometry(monkeypatch, empty, device):
     models = pytest.importorskip("cellpose.models")
+    torch = pytest.importorskip("torch")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: device == "cuda")
     labels = np.zeros((4, 8, 8), dtype=np.uint16)
     labels[:, 2:4, 2:4] = 3
     labels[:, 4:6, 2:4] = 7  # touching but distinct
@@ -30,6 +33,7 @@ def test_cellpose_contract_and_geometry(monkeypatch, empty):
 
     monkeypatch.setattr(models, "CellposeModel", Model)
     params = SegmentationParams.from_dict({"mask_3d_method": "cellpose"})
+    params.cellpose["device"] = device
     acq = SimpleNamespace(pixelSizeZ=0.25, pixelSizeXY=0.1, zBinning=2)
     segmenter = Segmentation3D()
     for _ in range(2):
@@ -38,6 +42,7 @@ def test_cellpose_contract_and_geometry(monkeypatch, empty):
         np.testing.assert_array_equal(foreground, labels > 0)
         assert result.dtype == np.int32
     assert len(calls) == 1
+    assert calls[0]["gpu"] == (device == "cuda")
     assert calls[0]["model_type"] == "nuclei"
 
 
@@ -100,7 +105,7 @@ def test_cellpose_saved_instance_labels(tmp_path, monkeypatch):
         ({"pretrained_model": "/does/not/exist"}, FileNotFoundError),
         ({"model_type": "invalid-model"}, ValueError),
         ({"unexpected": True}, ValueError),
-        ({"device": "cuda"}, ValueError),
+        ({"device": "invalid"}, ValueError),
     ],
 )
 def test_cellpose_rejects_invalid_configuration(options, exception):

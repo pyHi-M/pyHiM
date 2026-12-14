@@ -36,7 +36,7 @@ Per-label overrides under `labels.barcode.segmentedObjects` take precedence.
 | `prob_thresh` | `null` | Use model threshold; explicit float in [0,1] changes detection selection |
 | `min_distance` | `1` | Positive integer minimum distance used for peak suppression, in detector pixels |
 | `subpix` | `true` | Apply learned flow-based subpixel offsets |
-| `device` | `cpu` | Current supported execution device |
+| `device` | `cpu` | `cpu`, `auto`, or `cuda`; CUDA environment needed for GPU |
 | `max_tile_size` | `null` | Optional positive integer tile-size limit to reduce inference memory |
 | `window_radius` | derived | Optional three integers >=2 in ZYX pixels for measurement windows |
 

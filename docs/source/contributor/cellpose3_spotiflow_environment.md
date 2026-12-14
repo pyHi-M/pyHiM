@@ -228,7 +228,8 @@ It returns foreground and instance arrays in the input ZYX coordinates.
 Touching instances retain separate IDs; IDs are renumbered consecutively
 before saving. Saved 3D NPY masks, 2D maximum projections, names and plots
 use the existing mask pipeline. The existing StarDist relabeling is retained.
-The current lock supports CPU only; GPU packages and validation are deferred.
+The default lock supports CPU. An experimental CUDA lock is available; see
+[CPU/NVIDIA installation and device selection](nvidia_gpu_environment.md).
 A model is reused for successive images within the same Mask3D instance.
 
 ### Weights and offline use

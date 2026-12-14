@@ -2,8 +2,14 @@
 # Install into a NEW environment, alongside an existing pyHiM installation.
 set -euo pipefail
 
-if [[ $# -gt 1 ]]; then
-    echo "Usage: $0 [new-environment-path]" >&2
+if [[ $# -gt 2 ]]; then
+    echo "Usage: $0 [new-environment-path] [cpu|cu118]" >&2
+    exit 2
+fi
+
+PYHIM_BACKEND="${2:-cpu}"
+if [[ "$PYHIM_BACKEND" != cpu && "$PYHIM_BACKEND" != cu118 ]]; then
+    echo "Backend must be cpu or cu118" >&2
     exit 2
 fi
 
@@ -30,7 +36,7 @@ cd "${PYHIM_DIR}"
 uv venv --python 3.11 "${PYHIM_TEST_ENV}"
 uv pip install --python "${PYHIM_TEST_ENV}/bin/python" \
     --index-strategy unsafe-best-match \
-    -r environments/py311-cellpose3-spotiflow-cpu.txt -e "${PYHIM_DIR}"
+    -r "environments/py311-cellpose3-spotiflow-${PYHIM_BACKEND}.txt" -e "${PYHIM_DIR}"
 uv pip check --python "${PYHIM_TEST_ENV}/bin/python"
 
 CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg "${PYHIM_TEST_ENV}/bin/python" - <<'PY'

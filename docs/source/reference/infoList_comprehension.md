@@ -119,7 +119,7 @@ per-label override. The nested keys below are entries of the `cellpose` object.
 | `cellpose.cellprob_threshold` | `0.0` | Finite model score threshold; lower includes more foreground |
 | `cellpose.min_size` | `15` | Positive integer minimum object size passed to Cellpose |
 | `cellpose.batch_size` | `1` | Positive integer inference patch batch size |
-| `cellpose.device` | `"cpu"` | Only supported device in the current experimental environment |
+| `cellpose.device` | `"cpu"` | `cpu`, `auto` or `cuda`; GPU requires the CUDA environment |
 
 ```json
 {

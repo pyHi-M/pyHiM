@@ -11,11 +11,28 @@ from importlib.metadata import version
 
 import numpy as np
 
+from core.pyhim_logging import print_log
 from imageProcessing.segmentMasks import (
     _segment_3d_masks,
     _segment_3d_volumes_by_thresholding,
     _segment_3d_volumes_stardist,
 )
+
+
+def resolve_torch_device(requested):
+    """Resolve an NVIDIA device without silently ignoring explicit GPU requests."""
+    if requested not in ("cpu", "auto", "cuda"):
+        raise ValueError("device must be cpu, auto, or cuda")
+    if requested == "cpu":
+        return "cpu"
+    import torch
+
+    available = torch.cuda.is_available()
+    if requested == "cuda" and not available:
+        raise RuntimeError(
+            "CUDA requested but unavailable; check the GPU environment, NVIDIA driver and CUDA_VISIBLE_DEVICES"
+        )
+    return "cuda" if available else "cpu"
 
 
 @dataclass
@@ -117,7 +134,7 @@ class Segmentation3D:
         return binary, segmented_image_3d
 
     def segment_masks_cellpose(self, image_3d, seg_params, acq_params):
-        """Segment a grayscale ZYX volume with Cellpose 3 on CPU."""
+        """Segment a grayscale ZYX volume with Cellpose 3 on the selected device."""
         if acq_params is None:
             raise ValueError(
                 "Cellpose requires acquisition parameters for voxel spacing"
@@ -143,8 +160,8 @@ class Segmentation3D:
         if not isinstance(options, dict) or set(options) - set(defaults):
             raise ValueError("Invalid or unknown cellpose settings")
         settings = {**defaults, **options}
-        if settings["device"] != "cpu":
-            raise ValueError("This Cellpose environment supports device='cpu' only")
+        device = resolve_torch_device(settings["device"])
+        print_log(f"Cellpose inference device: {device}")
         for name in ("diameter", "min_size", "batch_size"):
             value = settings[name]
             if (
@@ -177,10 +194,10 @@ class Segmentation3D:
                 raise FileNotFoundError(f"Cellpose weights not found: {weights}")
         elif model_type not in models.MODEL_NAMES:
             raise ValueError(f"Unknown Cellpose model_type: {model_type!r}")
-        key = (weights, model_type)
+        key = (weights, model_type, device)
         if key not in self._cellpose_models:
             self._cellpose_models[key] = models.CellposeModel(
-                gpu=False,
+                gpu=device == "cuda",
                 pretrained_model=weights if weights else False,
                 model_type=None if weights else model_type,
             )
@@ -231,8 +248,8 @@ class Segmentation3D:
         image = np.asarray(image)
         if image.ndim != 3 or min(image.shape) < 2 or not np.isfinite(image).all():
             raise ValueError("Spotiflow requires a finite 3D ZYX volume")
-        if settings["device"] != "cpu":
-            raise ValueError("The experimental Spotiflow environment supports CPU only")
+        settings["device"] = resolve_torch_device(settings["device"])
+        print_log(f"Spotiflow inference device: {settings['device']}")
         threshold = settings["prob_thresh"]
         if threshold is not None and (
             isinstance(threshold, bool)
@@ -257,12 +274,12 @@ class Segmentation3D:
             path = os.path.abspath(os.path.expanduser(path))
             if not os.path.isdir(path):
                 raise FileNotFoundError(f"Spotiflow model folder not found: {path}")
-        key = (name, path)
+        key = (name, path, settings["device"])
         if key not in self._spotiflow_models:
             model = (
-                Spotiflow.from_folder(path, map_location="cpu")
+                Spotiflow.from_folder(path, map_location=settings["device"])
                 if path
-                else Spotiflow.from_pretrained(name, map_location="cpu")
+                else Spotiflow.from_pretrained(name, map_location=settings["device"])
             )
             if (
                 not model.config.is_3d
