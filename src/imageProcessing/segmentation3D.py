@@ -35,6 +35,20 @@ def resolve_torch_device(requested):
     return "cuda" if available else "cpu"
 
 
+def log_stardist_device():
+    """Report enabled TensorFlow devices, without initializing logical devices."""
+    import tensorflow as tf
+
+    visible = tf.config.get_visible_devices("GPU")
+    if visible:
+        names = ", ".join(device.name for device in visible)
+        print_log(
+            f"StarDist inference: TensorFlow GPU enabled ({names}); individual operations follow TensorFlow placement"
+        )
+    else:
+        print_log("StarDist inference device: CPU (no GPU visible to TensorFlow)")
+
+
 @dataclass
 class PointDetections3D:
     """Model-native ZYX coordinates and aligned confidence values."""
@@ -61,6 +75,7 @@ class Segmentation3D:
         return self.segment_masks_stardist(image_3d, seg_params, label)
 
     def segment_masks_stardist(self, image_3d, seg_params, label):
+        log_stardist_device()
         if seg_params.stardist_basename is not None and os.path.exists(
             seg_params.stardist_basename
         ):
@@ -124,6 +139,7 @@ class Segmentation3D:
 
     def segment_sources_stardist(self, image_3d_aligned, p):
         """Return the existing labeled StarDist volume in both tuple entries."""
+        log_stardist_device()
         binary = _segment_3d_volumes_stardist(
             image_3d_aligned,
             axis_norm=(0, 1, 2),
@@ -270,6 +286,9 @@ class Segmentation3D:
 
         path = settings.pop("model_path")
         name = settings.pop("model")
+        print_log(
+            f"Spotiflow segmentation: model={path or name}, requested device={options.get('device', 'cpu')}, resolved device={settings['device']}"
+        )
         if path is not None:
             path = os.path.abspath(os.path.expanduser(path))
             if not os.path.isdir(path):
@@ -309,4 +328,5 @@ class Segmentation3D:
             raise ValueError(
                 "Spotiflow returned invalid coordinates or confidence scores"
             )
+        print_log(f"Spotiflow segmentation returned {len(points)} detections")
         return PointDetections3D(points, probabilities)

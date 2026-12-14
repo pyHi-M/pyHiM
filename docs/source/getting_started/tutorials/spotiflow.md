@@ -129,3 +129,30 @@ distribution with the cutoff marked. The analyzer also writes filtered localizat
 ECSV when a cutoff is enabled. Trace filtering preserves the UUID link between
 retained trace rows and its saved localization table. SNR and other filters can
 still be used independently or together with confidence.
+
+
+## Runtime messages and timing
+
+Each localization cycle logs ROI, cycle and selected backend before segmentation,
+then its elapsed wall time. Spotiflow also reports the model, requested/resolved
+device and native detection count. For example:
+
+```text
+[localize_3d] ROI=005 cycle=RT26 backend=spotiflow: segmentation started
+Spotiflow inference device: cuda
+Spotiflow segmentation: model=smfish_3d, requested device=auto, resolved device=cuda
+Spotiflow segmentation returned 150 detections
+[localize_3d] ROI=005 cycle=RT26 backend=spotiflow: segmentation completed in 12.34 s
+```
+
+Segmentation time includes model loading on the first cycle, but excludes
+alignment, quality measurements, Gaussian fitting and plotting. Localization
+also logs total per-cycle processing time, including those steps and per-image
+output, but excluding the final folder-wide table aggregation/write. Failed
+segmentation logs elapsed time and re-raises the original error.
+
+StarDist reports whether GPUs are visible to TensorFlow or whether it must use
+CPU. GPU-enabled TensorFlow can place individual operations on CPU or GPU;
+visibility is not a claim that every operation ran on GPU. Mask segmentation
+also logs its selected backend and per-image segmentation time. These messages
+use the normal pyHiM logger and appear in the terminal and run log.

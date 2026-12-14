@@ -18,6 +18,7 @@ steps:
 import glob
 import os
 from datetime import datetime
+from time import perf_counter
 
 import numpy as np
 from scipy.ndimage import label
@@ -117,8 +118,21 @@ class Mask3D:
             }
 
         # segments 3D volumes
-        _, segmented_image_3d = self._segment_3d_volumes(
-            image_3d, seg_params, label, acq_params
+        context = f"[mask_3d] ROI={roi_name} cycle={label} backend={seg_params.mask_3d_method}"
+        print_log(f"{context}: segmentation started")
+        segmentation_started = perf_counter()
+        try:
+            _, segmented_image_3d = self._segment_3d_volumes(
+                image_3d, seg_params, label, acq_params
+            )
+        except Exception:
+            print_log(
+                f"{context}: segmentation FAILED after {perf_counter() - segmentation_started:.2f} s",
+                status="WARN",
+            )
+            raise
+        print_log(
+            f"{context}: segmentation completed in {perf_counter() - segmentation_started:.2f} s"
         )
 
         number_masks = np.max(segmented_image_3d)

@@ -23,7 +23,8 @@ def test_point_measurements_preserve_indices():
     assert np.isfinite(metrics[1][0])
 
 
-def test_point_adapter(monkeypatch):
+def test_point_adapter(monkeypatch, caplog):
+    caplog.set_level("INFO")
     sf = pytest.importorskip("spotiflow.model")
 
     class Model:
@@ -39,6 +40,9 @@ def test_point_adapter(monkeypatch):
     )
     np.testing.assert_allclose(result.points, [[3.2, 4.1, 5.3]])
     np.testing.assert_allclose(result.probabilities, [0.85])
+    assert "Spotiflow segmentation: model=smfish_3d" in caplog.text
+    assert "resolved device=cpu" in caplog.text
+    assert "Spotiflow segmentation returned 1 detections" in caplog.text
 
 
 def test_point_export_and_native_coordinates(tmp_path, monkeypatch):
@@ -75,6 +79,12 @@ def test_point_export_and_native_coordinates(tmp_path, monkeypatch):
     )
     audits = list(inputs.glob("localize_3d/data/*_spotiflow_native.ecsv"))
     assert len(primary) == len(seeds) == len(audits)
+    run_log = max(
+        inputs.glob("logs/*.log"), key=lambda path: path.stat().st_mtime_ns
+    ).read_text()
+    assert "backend=spotiflow: segmentation started" in run_log
+    assert "backend=spotiflow: segmentation completed in" in run_log
+    assert "cycle processing completed in" in run_log
     np.testing.assert_allclose(primary["spotiflow_probability"], 0.9)
     for path in audits:
         audit = Table.read(path, format="ascii.ecsv")

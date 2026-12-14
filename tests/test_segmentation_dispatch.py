@@ -41,3 +41,21 @@ def test_unknown_algorithms():
         segmenter.segment_masks(None, params, "DAPI")
     with pytest.raises(ValueError, match="3Dmethod"):
         segmenter.segment_sources(None, {"3Dmethod": "invalid"})
+
+
+@pytest.mark.parametrize("gpu_enabled", [False, True])
+def test_stardist_reports_tensorflow_device(monkeypatch, caplog, gpu_enabled):
+    from types import SimpleNamespace
+
+    import tensorflow as tf
+
+    from imageProcessing.segmentation3D import log_stardist_device
+
+    caplog.set_level("INFO")
+    devices = [SimpleNamespace(name="/physical_device:GPU:0")] if gpu_enabled else []
+    monkeypatch.setattr(tf.config, "get_visible_devices", lambda kind: devices)
+    log_stardist_device()
+    if gpu_enabled:
+        assert "StarDist inference: TensorFlow GPU enabled" in caplog.text
+    else:
+        assert "StarDist inference device: CPU" in caplog.text

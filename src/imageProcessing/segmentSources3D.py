@@ -29,6 +29,7 @@ import glob
 import os
 import uuid
 from datetime import datetime
+from time import perf_counter
 from typing import Optional
 
 import numpy as np
@@ -198,6 +199,7 @@ class Localize3D:
         )
 
     def segment_sources_3d_file(self, filename_to_process, data_path, seg_params):
+        cycle_started = perf_counter()
         p = self.p
         # excludes the reference fiducial and processes files in the same ROI
         roi = self.current_param.decode_file_parts(
@@ -291,7 +293,20 @@ class Localize3D:
             shift = np.array([0.0, 0.0])
             image_3d_aligned = image_3d
 
-        detection = self._segment_3d_volumes(image_3d_aligned)
+        context = f"[localize_3d] ROI={roi} cycle={label} backend={p['3Dmethod']}"
+        print_log(f"{context}: segmentation started")
+        segmentation_started = perf_counter()
+        try:
+            detection = self._segment_3d_volumes(image_3d_aligned)
+        except Exception:
+            print_log(
+                f"{context}: segmentation FAILED after {perf_counter() - segmentation_started:.2f} s",
+                status="WARN",
+            )
+            raise
+        print_log(
+            f"{context}: segmentation completed in {perf_counter() - segmentation_started:.2f} s"
+        )
         native = detection if isinstance(detection, PointDetections3D) else None
         if native is None:
             _, segmented_image_3d = detection
@@ -481,6 +496,9 @@ class Localize3D:
             os.makedirs(os.path.dirname(audit_path), exist_ok=True)
             audit.write(audit_path, format="ascii.ecsv", overwrite=True)
 
+        print_log(
+            f"{context}: cycle processing completed in {perf_counter() - cycle_started:.2f} s"
+        )
         del image_3d_aligned, image_3d, image_3d_0
 
         return output_table
