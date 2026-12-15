@@ -156,3 +156,36 @@ CPU. GPU-enabled TensorFlow can place individual operations on CPU or GPU;
 visibility is not a claim that every operation ran on GPU. Mask segmentation
 also logs its selected backend and per-image segmentation time. These messages
 use the normal pyHiM logger and appear in the terminal and run log.
+
+
+### Diagnose time spent outside the detector
+
+Each image now emits a `TIMING` summary with three non-overlapping top-level
+wall times: `preprocessing`, `segmentation`, and `postprocessing`. These sum
+to `total` (apart from printed rounding). This applies to Spotiflow, StarDist
+and thresholding localization. Times are seconds, measured with a monotonic clock.
+
+Preprocessing includes input loading, Z subsampling/reinterpolation, focal-plane
+selection/background processing where applicable, registration and setup.
+Its substeps are `image_loading`, `z_resampling`,
+`plane_selection_and_background`, and `registration`.
+
+Segmentation includes the detector call and model loading on the first image.
+Post-processing includes `quality_measurements` (including volume deblending for
+StarDist, or point-based local masks/metrics for Spotiflow), `gaussian_fitting`
+(including intensity rescaling and fitted-coordinate validation),
+`table_construction`, `plotting_and_image_output` (including display intensity
+adjustment), and `native_audit_output`. Skipped fitting/plotting stages report
+zero. Substeps are contained in their parent phase; do not add them to the
+parent again. Parent times also include bookkeeping and logging overhead.
+
+The summary records `detections_measured` to help compare images with different
+spot counts. The folder-wide table aggregation/export has its own timing after
+all cycles; it is excluded from individual-image totals. Process startup, GPU
+bootstrap and folder setup are likewise outside those image totals. In parallel
+runs, per-image wall times can overlap and should not be summed as process time.
+
+This instrumentation measures elapsed time and does not change fitting,
+segmentation or localization table contents. A 25-second detector call does not
+establish which downstream step accounts for a long cycle; use the measured
+breakdown before selecting optimizations.

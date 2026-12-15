@@ -200,6 +200,7 @@ class Localize3D:
 
     def segment_sources_3d_file(self, filename_to_process, data_path, seg_params):
         cycle_started = perf_counter()
+        timings = {}
         p = self.p
         # excludes the reference fiducial and processes files in the same ROI
         roi = self.current_param.decode_file_parts(
@@ -221,12 +222,18 @@ class Localize3D:
         # - load  and preprocesses 3D fiducial file
         print_log(f"\n\n>>>Processing roi:[{roi}] cycle:[{label}]<<<")
         print_log(f"$ File:{os.path.basename(filename_to_process)}")
+        stage_started = perf_counter()
         image_3d_0 = io.imread(filename_to_process).squeeze()
+        timings["image_loading"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # reinterpolates image in z if necessary
         image_3d_0 = reinterpolate_z(
             image_3d_0, range(0, image_3d_0.shape[0], p["zBinning"]), mode="remove"
         )
+
+        timings["z_resampling"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # restricts analysis to a sub volume containing sources
         if p["reducePlanes"]:
@@ -251,6 +258,9 @@ class Localize3D:
                 p["higher_threshold"],
                 parallel_execution=self.inner_parallel_loop,
             )
+
+        timings["plane_selection_and_background"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # drifts 3D stack in XY or XYZ
         shift = None
@@ -293,7 +303,13 @@ class Localize3D:
             shift = np.array([0.0, 0.0])
             image_3d_aligned = image_3d
 
+        timings["registration"] = perf_counter() - stage_started
         context = f"[localize_3d] ROI={roi} cycle={label} backend={p['3Dmethod']}"
+        preprocessing_finished = perf_counter()
+        timings["preprocessing"] = preprocessing_finished - cycle_started
+        print_log(
+            f"{context}: preprocessing completed in {timings['preprocessing']:.3f} s"
+        )
         print_log(f"{context}: segmentation started")
         segmentation_started = perf_counter()
         try:
@@ -304,9 +320,12 @@ class Localize3D:
                 status="WARN",
             )
             raise
+        segmentation_finished = perf_counter()
+        timings["segmentation"] = segmentation_finished - segmentation_started
         print_log(
-            f"{context}: segmentation completed in {perf_counter() - segmentation_started:.2f} s"
+            f"{context}: segmentation completed in {timings['segmentation']:.3f} s"
         )
+        stage_started = perf_counter()
         native = detection if isinstance(detection, PointDetections3D) else None
         if native is None:
             _, segmented_image_3d = detection
@@ -334,6 +353,16 @@ class Localize3D:
         )
         native_buids = {}  # detection index -> final main-table UUID
 
+        timings["quality_measurements"] = perf_counter() - stage_started
+        print_log(
+            f"{context}: quality measurements completed in {timings['quality_measurements']:.3f} s"
+        )
+        timings.update(
+            gaussian_fitting=0.0,
+            table_construction=0.0,
+            plotting_and_image_output=0.0,
+            native_audit_output=0.0,
+        )
         number_sources = len(mean_intensity_list)
         print_log(
             f"$ Number of sources detected by image segmentation: {number_sources}"
@@ -342,6 +371,7 @@ class Localize3D:
         if number_sources > 0:
             print_log("> Refits spots using gaussian 3D fittings...")
 
+            stage_started = perf_counter()
             print_log(" > Rescales image values after reinterpolation")
             image_3d_aligned = exposure.rescale_intensity(
                 image_3d_aligned, out_range=(0, 1)
@@ -388,6 +418,11 @@ class Localize3D:
                     )
                     spots_subpixel[invalid] = spots[invalid]
 
+            timings["gaussian_fitting"] = perf_counter() - stage_started
+            print_log(
+                f"{context}: Gaussian fitting completed in {timings['gaussian_fitting']:.3f} s"
+            )
+            stage_started = perf_counter()
             print_log(" > Updating table and saving results")
 
             # updates table
@@ -417,6 +452,8 @@ class Localize3D:
                 ]
                 output_table.add_row(table_entry)
 
+            timings["table_construction"] = perf_counter() - stage_started
+            stage_started = perf_counter()
             # represents image in 3D with localizations
             figures = []
             if p["3Dmethod"] in ("stardist", "spotiflow"):
@@ -451,6 +488,9 @@ class Localize3D:
             for fig, file in zip(figures, output_filenames):
                 fig[0].savefig(file)
 
+            timings["plotting_and_image_output"] = perf_counter() - stage_started
+
+        stage_started = perf_counter()
         if native is not None:
             audit = Table(
                 names=(
@@ -496,8 +536,21 @@ class Localize3D:
             os.makedirs(os.path.dirname(audit_path), exist_ok=True)
             audit.write(audit_path, format="ascii.ecsv", overwrite=True)
 
+        timings["native_audit_output"] = perf_counter() - stage_started
+        cycle_finished = perf_counter()
+        timings["postprocessing"] = cycle_finished - segmentation_finished
+        # Include the tiny boundary/logging interval in preprocessing, so the
+        # three top-level phases sum exactly to the per-image wall time.
+        timings["preprocessing"] = segmentation_started - cycle_started
+        timings["total"] = cycle_finished - cycle_started
         print_log(
-            f"{context}: cycle processing completed in {perf_counter() - cycle_started:.2f} s"
+            f"{context}: coordinate post-processing completed in {timings['postprocessing']:.3f} s"
+        )
+        print_log(f"{context}: cycle processing completed in {timings['total']:.3f} s")
+        print_log(
+            f"{context}: TIMING "
+            + " ".join(f"{name}={value:.3f}s" for name, value in timings.items())
+            + f" detections_measured={number_sources}"
         )
         del image_3d_aligned, image_3d, image_3d_0
 
@@ -513,6 +566,7 @@ class Localize3D:
 
         """
         now = datetime.now()
+        folder_started = perf_counter()
 
         # Reads list of parameters assigned upon Class initialization
         p = self.p
@@ -609,6 +663,7 @@ class Localize3D:
             print_log(f" > Retrieving {len(output_tables)} results from cluster")
 
         # Merges Tables for different cycles and appends results Table to that of previous ROI
+        export_started = perf_counter()
         output_table_global = vstack([output_table_global] + output_tables)
 
         print_log(f"$ localize_3d processing time: {datetime.now() - now}")
@@ -618,6 +673,12 @@ class Localize3D:
             self.output_filename,
             format="ascii.ecsv",
             overwrite=True,
+        )
+        print_log(
+            f"[localize_3d] ROI={self.roi}: folder table aggregation/export completed in {perf_counter() - export_started:.3f} s"
+        )
+        print_log(
+            f"[localize_3d] ROI={self.roi}: total folder processing completed in {perf_counter() - folder_started:.3f} s"
         )
 
     def segment_sources_3d(
