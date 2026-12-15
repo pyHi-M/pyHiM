@@ -44,6 +44,10 @@ Make sure you change ```.../Repositories/...``` with your directory name (step 1
 
 This is much faster than conda or mamba and is now the preferred installation method.
 
+For the Python 3.11 Cellpose 3 / Spotiflow experiment, use the
+[separate environment instructions](cellpose3_spotiflow_environment.md).
+They preserve an existing working pyHiM installation and include the full test commands.
+
 To install using `uv` just go to the Repository folder and run the bash script:
 
 ```sh
@@ -304,3 +308,7 @@ ln -s $HOME/Repositories/pyHiM/src/toolbox/file_handling/cleanHiM_run.py $HOME/b
   - `pre-commit clean`
   - `pre-commit autoupdate`
   - `pre-commit install`
+
+
+For separate CPU/NVIDIA environments and inference device selection, see
+[CPU and NVIDIA GPU environments](nvidia_gpu_environment.md).

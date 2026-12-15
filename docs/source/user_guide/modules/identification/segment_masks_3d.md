@@ -33,7 +33,7 @@ The PNG file is a representation of the raw image and the segmented objects.
 
 The NPY file is a 3D labeled numpy array containing the segmented objects. The file name is constructed using the original root filename with the tag `_3Dmasks`.
 
-_Warning_: This mode operates in 3D, therefore the Startdist network provided **must be** in 3D.
+For the StarDist backend, the supplied network must be a 3D model.
 
 ## Relevant options
 Most of the parameters are shared with ```mask_2d```, except for the following:
@@ -42,3 +42,13 @@ Most of the parameters are shared with ```mask_2d```, except for the following:
 |:-:|:-:|:-:|
 |stardist_basename| | Folder containing 2D and 3D AI models|
 |stardist_network3D| | Name of the 3D network|
+
+
+## Cellpose 3 backend
+
+Select `common.segmentedObjects.mask_3d_method: "cellpose"` to use the integrated
+CPU backend. See the [Cellpose tutorial](../../../getting_started/tutorials/cellpose.md)
+for the full `parameters.json` example, persistent cache setup, first weights
+download and execution commands. All options are listed in the
+[parameter reference](../../../reference/infoList_comprehension.md#cellpose-3-mask-parameters).
+StarDist remains the default backend.

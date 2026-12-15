@@ -54,7 +54,7 @@ requires-python = ">=3.9"
 Homepage = "https://github.com/pyHi-M/pyHiM"
 
 [project.scripts]
-pyhim = "pyHiM:main"
+pyhim = "pyHiM:cli"
 clean_him_run = "toolbox.file_handling.cleanHiM_run:main"
 lndir = "toolbox.file_handling.lndir:main"
 unzip_him_run = "toolbox.file_handling.unzipHiM_run:main"

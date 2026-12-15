@@ -122,3 +122,9 @@ tutorials/configuration_file
 Cellpose for pyHiM<tutorials/cellpose>
 StarDist for pyHiM<tutorials/stardist>
 ```
+
+
+## Spotiflow localization
+
+See [Spotiflow 3D localization](tutorials/spotiflow.md) for model setup, parameters,
+confidence scores and native versus Gaussian-refined coordinates.

@@ -44,6 +44,7 @@ def _check_localizations_3d(tmp_path, mode):
         "mean_intensity",
         "flux",
         "roundness",
+        "spotiflow_probability",
     ]
     reference_groups = reference.group_by(["ROI #", "Barcode #"]).groups
     assert set(zip(spots["ROI #"], spots["Barcode #"])) == set(

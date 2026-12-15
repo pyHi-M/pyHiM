@@ -1,6 +1,81 @@
-# Running cellpose to create 3D masks for pyHiM
+# Running Cellpose to create 3D masks for pyHiM
 
-*For the 3D mask segmentation, pyHiM use by default a `stardist` model. Follow this tutorial if you want to segment your masks with `cellpose`.*
+## Integrated Cellpose 3 backend
+
+Install and activate the [experimental Python 3.11 environment](../../contributor/cellpose3_spotiflow_environment.md).
+Follow the [persistent cache and first-download instructions](../quick_install.md#optional-cellpose-3-environment-and-model-cache)
+to set `CELLPOSE_LOCAL_MODELS_PATH` in your shell startup file and download
+`nuclei` weights. The package does not include them. Set the cache variable
+before starting pyHiM; use `pretrained_model` below for offline weights.
+
+### Configure parameters.json
+
+```json
+{
+  "common": {
+    "segmentedObjects": {
+      "mask_3d_method": "cellpose",
+      "cellpose": {
+        "model_type": "nuclei",
+        "pretrained_model": null,
+        "diameter": 30.0,
+        "cellprob_threshold": 0.0,
+        "min_size": 15,
+        "batch_size": 1,
+        "device": "cpu"
+      }
+    }
+  }
+}
+```
+
+Merge these keys into your existing file; retain acquisition, alignment,
+and other settings. Per-label values under `labels.DAPI.segmentedObjects`
+(or `labels.mask.segmentedObjects`) override the common values.
+Only `mask_3d_method: "cellpose"` is required to switch backends; all settings
+inside `cellpose` are optional and the example shows their defaults.
+
+Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
+0.1 µm/pixel suggests `60.0`. It is not automatically estimated in 3D.
+`cellprob_threshold` is a model score threshold, not a calibrated probability.
+Anisotropy is computed from `acquisition.pixelSizeZ * acquisition.zBinning /
+acquisition.pixelSizeXY`. Use the correct acquisition values for your images.
+`3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
+to switch between `"stardist"` (default) and `"cellpose"`.
+
+The complete [parameter reference](../../reference/infoList_comprehension.md#cellpose-3-mask-parameters)
+describes each option. StarDist model settings are used only when selecting StarDist.
+
+### Run mask_3d
+
+From the experimental checkout, with its environment active and the model-cache
+variable set, use your normal dataset with TIFFs and `parameters.json`. Prepare
+alignment results first if needed:
+
+```bash
+pyhim -F /absolute/path/to/dataset -C project,register_global
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
+  python -m pyHiM -F /absolute/path/to/dataset -C mask_3d
+```
+
+The current environment runs on CPU. Existing alignment and Z subsampling are
+applied before segmentation. Touching Cellpose instances keep distinct labels.
+Outputs retain the normal 3D `*_3Dmasks.npy` arrays, 2D `*_Masks.npy` projections,
+and PNG previews in the configured mask folders. Unregistered outputs use
+`_unregistered` filenames when alignment is unavailable.
+
+For comparison with StarDist, use separate copies of the input dataset and
+alignment results. Set `mask_3d_method` to `"stardist"` in one copy and `"cellpose"`
+in the other, keeping acquisition settings identical. Run `mask_3d` on each;
+inspect the previews and 3D labels for missed, merged and split nuclei. Tune
+Cellpose's diameter first, then its score threshold. Output filenames are shared
+between backends, so separate dataset copies prevent overwriting comparison results.
+
+## Legacy standalone script
+
+The workflow below predates the integrated backend and uses a separate
+`mask_cellpose.py` script. Its CLI settings and environments differ from the
+`parameters.json` settings above.
 
 ## Installation
 

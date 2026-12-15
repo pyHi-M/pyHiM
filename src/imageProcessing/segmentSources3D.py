@@ -29,6 +29,7 @@ import glob
 import os
 import uuid
 from datetime import datetime
+from time import perf_counter
 from typing import Optional
 
 import numpy as np
@@ -55,10 +56,13 @@ from core.saving import _plot_image_3d
 from imageProcessing.alignImages import apply_xy_shift_3d_images
 from imageProcessing.imageProcessing import image_adjust, preprocess_3d_image
 from imageProcessing.makeProjections import reinterpolate_z
+from imageProcessing.segmentation3D import (
+    PointDetections3D,
+    Segmentation3D,
+    spotiflow_coordinate_mode,
+)
 from imageProcessing.segmentMasks import (
     _deblend_3d_segmentation_advanced,
-    _segment_3d_volumes_by_thresholding,
-    _segment_3d_volumes_stardist,
 )
 
 # =============================================================================
@@ -103,6 +107,8 @@ class Localize3D:
 
         # decides what segmentation method to use
         self.p["3Dmethod"] = seg_params._3Dmethod
+        self.p["spotiflow"] = seg_params.spotiflow
+        self.segmenter = Segmentation3D()
         self.p["reducePlanes"] = seg_params.reducePlanes
 
         # parameters used for 3D segmentation and deblending
@@ -192,34 +198,19 @@ class Localize3D:
         )
 
     def _segment_3d_volumes(self, image_3d_aligned):
-        p = self.p
-
-        if p["3Dmethod"] == "stardist":
-            binary = _segment_3d_volumes_stardist(
-                image_3d_aligned,
-                axis_norm=(0, 1, 2),
-                model_dir=p["stardist_basename"],
-                model_name=p["stardist_network"],
-            )
-            segmented_image_3d = binary
-        else:
-            binary, segmented_image_3d = _segment_3d_volumes_by_thresholding(
-                image_3d_aligned,
-                threshold_over_std=p["threshold_over_std"],
-                sigma=p["sigma"],
-                box_size=p["boxSize"],
-                area_min=p["area_min"],
-                area_max=p["area_max"],
-                nlevels=p["nlevels"],
-                contrast=p["contrast"],
-                deblend_3d=True,
-                parallel_execution=self.inner_parallel_loop,
-            )
-
-        return binary, segmented_image_3d
+        return self.segmenter.segment_sources(
+            image_3d_aligned, self.p, self.inner_parallel_loop
+        )
 
     def segment_sources_3d_file(self, filename_to_process, data_path, seg_params):
+        cycle_started = perf_counter()
+        timings = {}
         p = self.p
+        coordinate_mode = (
+            spotiflow_coordinate_mode(p.get("spotiflow", {}))
+            if p["3Dmethod"] == "spotiflow"
+            else "gaussian"
+        )
         # excludes the reference fiducial and processes files in the same ROI
         roi = self.current_param.decode_file_parts(
             os.path.basename(filename_to_process)
@@ -235,17 +226,24 @@ class Localize3D:
         )
 
         # creates Table that will hold results
-        output_table = create_output_table()
+        output_table = new_localization_table()
+        output_table.meta["coordinate_mode"] = coordinate_mode
 
         # - load  and preprocesses 3D fiducial file
         print_log(f"\n\n>>>Processing roi:[{roi}] cycle:[{label}]<<<")
         print_log(f"$ File:{os.path.basename(filename_to_process)}")
+        stage_started = perf_counter()
         image_3d_0 = io.imread(filename_to_process).squeeze()
+        timings["image_loading"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # reinterpolates image in z if necessary
         image_3d_0 = reinterpolate_z(
             image_3d_0, range(0, image_3d_0.shape[0], p["zBinning"]), mode="remove"
         )
+
+        timings["z_resampling"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # restricts analysis to a sub volume containing sources
         if p["reducePlanes"]:
@@ -263,13 +261,16 @@ class Localize3D:
             print_log(f"$ z_range used = 0-{image_3d.shape[0]}")
 
         # preprocesses image by background subtraction and level normalization
-        if p["3Dmethod"] != "stardist":
+        if p["3Dmethod"] == "thresholding":
             image_3d = preprocess_3d_image(
                 image_3d,
                 p["lower_threshold"],
                 p["higher_threshold"],
                 parallel_execution=self.inner_parallel_loop,
             )
+
+        timings["plane_selection_and_background"] = perf_counter() - stage_started
+        stage_started = perf_counter()
 
         # drifts 3D stack in XY or XYZ
         shift = None
@@ -312,32 +313,38 @@ class Localize3D:
             shift = np.array([0.0, 0.0])
             image_3d_aligned = image_3d
 
-        # segments 3D volumes
-        _, segmented_image_3d = self._segment_3d_volumes(image_3d_aligned)
-
-        # deblend 3D volumes
-        segmented_image_3d = _deblend_3d_segmentation_advanced(segmented_image_3d)
-
-        # gets centroids and converts to spot int64 NPY array
-        """
-        (
-            spots,
-            sharpness,
-            roundness1,
-            roundness2,
-            npix,
-            sky,
-            peak,
-            flux,
-            mag,
-        ) = get_mask_properties(
-            segmented_image_3d,
-            image_3d_aligned,
-            threshold=p["threshold_over_std"],
-            n_tolerance=p["brightest"],
+        timings["registration"] = perf_counter() - stage_started
+        context = f"[localize_3d] ROI={roi} cycle={label} backend={p['3Dmethod']}"
+        preprocessing_finished = perf_counter()
+        timings["preprocessing"] = preprocessing_finished - cycle_started
+        print_log(
+            f"{context}: preprocessing completed in {timings['preprocessing']:.3f} s"
         )
-        """
-
+        print_log(f"{context}: segmentation started")
+        segmentation_started = perf_counter()
+        try:
+            detection = self._segment_3d_volumes(image_3d_aligned)
+        except Exception:
+            print_log(
+                f"{context}: segmentation FAILED after {perf_counter() - segmentation_started:.2f} s",
+                status="WARN",
+            )
+            raise
+        segmentation_finished = perf_counter()
+        timings["segmentation"] = segmentation_finished - segmentation_started
+        print_log(
+            f"{context}: segmentation completed in {timings['segmentation']:.3f} s"
+        )
+        stage_started = perf_counter()
+        native = detection if isinstance(detection, PointDetections3D) else None
+        if native is None:
+            _, segmented_image_3d = detection
+            segmented_image_3d = _deblend_3d_segmentation_advanced(segmented_image_3d)
+            metrics = get_mask_properties_advanced(segmented_image_3d, image_3d_aligned)
+            kept = None
+        else:
+            metrics, kept = measure_point_detections(native.points, image_3d_aligned, p)
+            segmented_image_3d = np.zeros(image_3d_aligned.shape, dtype=np.uint8)
         (
             spots,
             snr_list,
@@ -348,55 +355,102 @@ class Localize3D:
             object_class,
             flux_list,
             roundness_list,
-        ) = get_mask_properties_advanced(
-            segmented_image_3d,
-            image_3d_aligned,
+        ) = metrics
+        probabilities = (
+            np.full(len(spots), np.nan)
+            if native is None
+            else native.probabilities[kept]
         )
+        native_buids = {}  # detection index -> final main-table UUID
 
+        timings["quality_measurements"] = perf_counter() - stage_started
+        print_log(
+            f"{context}: quality measurements completed in {timings['quality_measurements']:.3f} s"
+        )
+        timings.update(
+            gaussian_fitting=0.0,
+            table_construction=0.0,
+            plotting_and_image_output=0.0,
+            native_audit_output=0.0,
+        )
         number_sources = len(mean_intensity_list)
         print_log(
             f"$ Number of sources detected by image segmentation: {number_sources}"
         )
 
         if number_sources > 0:
-            print_log("> Refits spots using gaussian 3D fittings...")
-
-            print_log(" > Rescales image values after reinterpolation")
-            image_3d_aligned = exposure.rescale_intensity(
-                image_3d_aligned, out_range=(0, 1)
-            )  # removes negative intensity levels
-
-            # calls bigfish to get 3D sub-pixel coordinates based on 3D gaussian fitting
-            try:
-                # version 0.4
-                spots_subpixel = fit_subpixel(
-                    image_3d_aligned,
-                    spots,
-                    voxel_size_z=p["voxel_size_z"],
-                    voxel_size_yx=p["voxel_size_yx"],
-                    psf_z=p["psf_z"],
-                    psf_yx=p["psf_yx"],
+            if native is not None and coordinate_mode == "native":
+                spots_subpixel = spots.copy()
+                print_log(
+                    f"{context}: using native Spotiflow subpixel coordinates; Gaussian fitting skipped"
                 )
-            except TypeError:
-                # version > 0.5
-                spots_subpixel = fit_subpixel(
-                    image_3d_aligned,
-                    spots,
-                    (
-                        p["voxel_size_z"],
-                        p["voxel_size_yx"],
-                        p["voxel_size_yx"],
-                    ),  # voxel size
-                    (p["psf_z"], p["psf_yx"], p["psf_yx"]),
-                )  # spot radius
+            else:
+                print_log("> Refits spots using gaussian 3D fittings...")
 
+                stage_started = perf_counter()
+                print_log(" > Rescales image values after reinterpolation")
+                image_3d_aligned = exposure.rescale_intensity(
+                    image_3d_aligned, out_range=(0, 1)
+                )  # removes negative intensity levels
+
+                # calls bigfish to get 3D sub-pixel coordinates based on 3D gaussian fitting
+                try:
+                    # version 0.4
+                    spots_subpixel = fit_subpixel(
+                        image_3d_aligned,
+                        spots,
+                        voxel_size_z=p["voxel_size_z"],
+                        voxel_size_yx=p["voxel_size_yx"],
+                        psf_z=p["psf_z"],
+                        psf_yx=p["psf_yx"],
+                    )
+                except TypeError:
+                    # version > 0.5
+                    spots_subpixel = fit_subpixel(
+                        image_3d_aligned,
+                        spots,
+                        (
+                            p["voxel_size_z"],
+                            p["voxel_size_yx"],
+                            p["voxel_size_yx"],
+                        ),  # voxel size
+                        (p["psf_z"], p["psf_yx"], p["psf_yx"]),
+                    )  # spot radius
+
+                if native is not None:
+                    if spots_subpixel.shape != spots.shape:
+                        raise RuntimeError(
+                            "Gaussian refinement changed the number of Spotiflow detections"
+                        )
+                    invalid = (
+                        ~np.isfinite(spots_subpixel).all(axis=1)
+                        | (spots_subpixel < 0).any(axis=1)
+                        | (spots_subpixel >= np.asarray(image_3d_aligned.shape)).any(
+                            axis=1
+                        )
+                    )
+                    if invalid.any():
+                        print_log(
+                            "Retaining Spotiflow seeds for invalid Gaussian coordinates",
+                            status="WARN",
+                        )
+                        spots_subpixel[invalid] = spots[invalid]
+
+                timings["gaussian_fitting"] = perf_counter() - stage_started
+                print_log(
+                    f"{context}: Gaussian fitting completed in {timings['gaussian_fitting']:.3f} s"
+                )
+            stage_started = perf_counter()
             print_log(" > Updating table and saving results")
 
             # updates table
             for i in range(spots_subpixel.shape[0]):
                 z, x, y = spots_subpixel[i, :]
+                buid = str(uuid.uuid4())
+                if native is not None:
+                    native_buids[int(kept[i])] = buid
                 table_entry = [
-                    str(uuid.uuid4()),
+                    buid,
                     roi,
                     0,
                     int(label.split("RT")[1]),
@@ -412,12 +466,15 @@ class Localize3D:
                     mean_intensity_list[i],
                     flux_list[i],
                     roundness_list[i],
+                    probabilities[i],
                 ]
                 output_table.add_row(table_entry)
 
+            timings["table_construction"] = perf_counter() - stage_started
+            stage_started = perf_counter()
             # represents image in 3D with localizations
             figures = []
-            if p["3Dmethod"] == "stardist":
+            if p["3Dmethod"] in ("stardist", "spotiflow"):
                 image_3d_aligned = image_adjust(
                     image_3d_aligned,
                     lower_threshold=p["lower_threshold"],
@@ -449,6 +506,71 @@ class Localize3D:
             for fig, file in zip(figures, output_filenames):
                 fig[0].savefig(file)
 
+            timings["plotting_and_image_output"] = perf_counter() - stage_started
+
+        stage_started = perf_counter()
+        if native is not None:
+            audit = Table(
+                names=(
+                    "detection_id",
+                    "Buid",
+                    "ROI #",
+                    "Barcode #",
+                    "zcentroid",
+                    "xcentroid",
+                    "ycentroid",
+                    "spotiflow_probability",
+                    "status",
+                ),
+                dtype=(int, "U36", int, int, float, float, float, float, "U32"),
+            )
+            for index, (point, probability) in enumerate(
+                zip(native.points, native.probabilities)
+            ):
+                z, y, x = point
+                audit.add_row(
+                    (
+                        index,
+                        native_buids.get(index, ""),
+                        int(roi),
+                        int(label.split("RT")[1]),
+                        z + z_correction,
+                        x,
+                        y,
+                        probability,
+                        "exported" if index in native_buids else "measurement_rejected",
+                    )
+                )
+            audit.meta["coordinates"] = (
+                f"Spotiflow native subpixel points, aligned/subsampled pixels, crop offset restored; main coordinate_mode={coordinate_mode}"
+            )
+            audit.meta["coordinate_mode"] = coordinate_mode
+            audit.meta["source_image"] = os.path.basename(filename_to_process)
+            audit_path = os.path.join(
+                data_path,
+                seg_params.localize_3d_folder,
+                "data",
+                os.path.basename(filename_to_process) + "_spotiflow_native.ecsv",
+            )
+            os.makedirs(os.path.dirname(audit_path), exist_ok=True)
+            audit.write(audit_path, format="ascii.ecsv", overwrite=True)
+
+        timings["native_audit_output"] = perf_counter() - stage_started
+        cycle_finished = perf_counter()
+        timings["postprocessing"] = cycle_finished - segmentation_finished
+        # Include the tiny boundary/logging interval in preprocessing, so the
+        # three top-level phases sum exactly to the per-image wall time.
+        timings["preprocessing"] = segmentation_started - cycle_started
+        timings["total"] = cycle_finished - cycle_started
+        print_log(
+            f"{context}: coordinate post-processing completed in {timings['postprocessing']:.3f} s"
+        )
+        print_log(f"{context}: cycle processing completed in {timings['total']:.3f} s")
+        print_log(
+            f"{context}: TIMING "
+            + " ".join(f"{name}={value:.3f}s" for name, value in timings.items())
+            + f" detections_measured={number_sources}"
+        )
         del image_3d_aligned, image_3d, image_3d_0
 
         return output_table
@@ -463,6 +585,7 @@ class Localize3D:
 
         """
         now = datetime.now()
+        folder_started = perf_counter()
 
         # Reads list of parameters assigned upon Class initialization
         p = self.p
@@ -480,7 +603,7 @@ class Localize3D:
         )
 
         # creates Table that will hold results
-        output_table_global = create_output_table()
+        output_table_global = new_localization_table()
         output_tables = []
 
         client = try_get_client()
@@ -559,6 +682,7 @@ class Localize3D:
             print_log(f" > Retrieving {len(output_tables)} results from cluster")
 
         # Merges Tables for different cycles and appends results Table to that of previous ROI
+        export_started = perf_counter()
         output_table_global = vstack([output_table_global] + output_tables)
 
         print_log(f"$ localize_3d processing time: {datetime.now() - now}")
@@ -568,6 +692,12 @@ class Localize3D:
             self.output_filename,
             format="ascii.ecsv",
             overwrite=True,
+        )
+        print_log(
+            f"[localize_3d] ROI={self.roi}: folder table aggregation/export completed in {perf_counter() - export_started:.3f} s"
+        )
+        print_log(
+            f"[localize_3d] ROI={self.roi}: total folder processing completed in {perf_counter() - folder_started:.3f} s"
         )
 
     def segment_sources_3d(
@@ -829,7 +959,7 @@ def get_mask_properties_advanced(segmented_image_3d, image_3d_aligned):
     return spot_quality_metrics(image_3d_aligned, mask_properties)
 
 
-def spot_quality_metrics(image_3d_aligned, mask_properties):
+def spot_quality_metrics(image_3d_aligned, mask_properties, return_indices=False):
     """
     Compute intensity and quality metrics for each segmented spot.
 
@@ -863,6 +993,7 @@ def spot_quality_metrics(image_3d_aligned, mask_properties):
     """
 
     mask_properties = mask_properties.to_pandas()
+    retained_indices = []
 
     snr_list = []
     spot_pixel_percentage = []
@@ -930,6 +1061,7 @@ def spot_quality_metrics(image_3d_aligned, mask_properties):
             x_local = x_int - x_min
 
             # will save the spots that passed the tests above only, the others are removed from the lists
+            retained_indices.append(idx)
             xmin.append(x_min)
             xmax.append(x_max)
             ymin.append(y_min)
@@ -1007,7 +1139,7 @@ def spot_quality_metrics(image_3d_aligned, mask_properties):
 
         flux = snr_list
 
-        return (
+        result = (
             spots,
             snr_list,
             spot_pixel_percentage,
@@ -1018,6 +1150,86 @@ def spot_quality_metrics(image_3d_aligned, mask_properties):
             flux,
             roundness,
         )
+        return (
+            (result, np.asarray(retained_indices, dtype=int))
+            if return_indices
+            else result
+        )
 
     else:
-        return [], [], [], [], [], [], [], [], []
+        result = ([], [], [], [], [], [], [], [], [])
+        return (result, np.empty(0, dtype=int)) if return_indices else result
+
+
+def new_localization_table():
+    """Append the probability field when using a pre-update traceratops build."""
+    table = create_output_table()
+    if "spotiflow_probability" not in table.colnames:
+        table["spotiflow_probability"] = np.full(len(table), np.nan, dtype=np.float32)
+    return table
+
+
+def measure_point_detections(points, image, p):
+    """Measure patches at native points, carrying indices through every rejection.
+
+    Shape describes the local Otsu component containing the detection. Native
+    coordinates seed fitting; rounded positions are used only for image sampling.
+    """
+    radii = p.get("spotiflow", {}).get("window_radius")
+    if radii is None:
+        radii = [
+            max(2, int(np.ceil(2 * p["psf_z"] / p["voxel_size_z"]))),
+            max(2, int(np.ceil(2 * p["psf_yx"] / p["voxel_size_yx"]))),
+            max(2, int(np.ceil(2 * p["psf_yx"] / p["voxel_size_yx"]))),
+        ]
+    if (
+        not isinstance(radii, (list, tuple))
+        or len(radii) != 3
+        or any(
+            isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < 2
+            for v in radii
+        )
+    ):
+        raise ValueError(
+            "spotiflow.window_radius must contain three integers >= 2 (ZYX pixels)"
+        )
+    rows = []
+    for point in points:
+        center = np.rint(point).astype(int)
+        lower = np.maximum(0, center - radii)
+        upper = np.minimum(image.shape, center + np.asarray(radii) + 1)
+        elongation = np.nan
+        if (
+            np.all(center >= 0)
+            and np.all(center < image.shape)
+            and np.all(upper - lower >= 5)
+        ):
+            patch = image[tuple(slice(a, b) for a, b in zip(lower, upper))]
+            components = label(patch > threshold_otsu(patch.ravel()))
+            component = components[tuple(center - lower)]
+            if component:
+                region = regionprops((components == component).astype(int))[0]
+                minor, major = _safe_region_axis_lengths(region)
+                elongation = major / minor if minor > 0 else 0
+        z, y, x = point
+        rows.append((z, y, x, *lower, *upper, elongation))
+    properties = Table(
+        rows=rows,
+        names=(
+            "z",
+            "y",
+            "x",
+            "z_min",
+            "y_min",
+            "x_min",
+            "z_max",
+            "y_max",
+            "x_max",
+            "elongation",
+        ),
+        dtype=[float] * 10,
+    )
+    metrics, kept = spot_quality_metrics(image, properties, return_indices=True)
+    metrics = list(metrics)
+    metrics[0] = points[kept].copy()  # preserve learned subpixel seed coordinates
+    return tuple(metrics), kept

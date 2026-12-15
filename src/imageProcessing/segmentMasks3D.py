@@ -18,10 +18,12 @@ steps:
 import glob
 import os
 from datetime import datetime
+from time import perf_counter
 
 import numpy as np
 from scipy.ndimage import label
 from skimage import io
+from skimage.segmentation import relabel_sequential
 
 from core.data_manager import create_folder
 from core.parameters import AcquisitionParams, SegmentationParams, load_alignment_dict
@@ -29,7 +31,7 @@ from core.pyhim_logging import print_log, print_session_name, write_string_to_fi
 from core.saving import plot_raw_images_and_labels
 from imageProcessing.alignImages import apply_shift_3d_images
 from imageProcessing.makeProjections import reinterpolate_z
-from imageProcessing.segmentMasks import _segment_3d_masks
+from imageProcessing.segmentation3D import Segmentation3D
 
 # =============================================================================
 # CLASSES
@@ -44,6 +46,7 @@ class Mask3D:
     ):
         self.current_param = param
         self.parallel = parallel
+        self.segmenter = Segmentation3D()
 
         self.dict_shifts = None
         self.dict_shifts_available = None
@@ -51,40 +54,10 @@ class Mask3D:
         self.inner_parallel_loop = None
         self.single_file_to_process = None
 
-    def _segment_3d_volumes(self, image_3d, seg_params: SegmentationParams, label: str):
-        if seg_params.stardist_basename is not None and os.path.exists(
-            seg_params.stardist_basename
-        ):
-            base_dir = seg_params.stardist_basename
-        else:
-            base_dir = os.path.join(
-                os.path.dirname(os.path.realpath(__file__)),
-                os.pardir,
-                "stardist_models",
-            )
-
-        default_model_name = (
-            "DAPI_3D_stardist_17032021_deconvolved"
-            if "dapi" in label.lower()
-            else "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
-        )
-
-        if seg_params.stardist_network3D is not None and os.path.exists(
-            os.path.join(base_dir, seg_params.stardist_network3D)
-        ):
-            model_name = seg_params.stardist_network3D
-        else:
-            model_name = default_model_name
-        binary, segmented_image_3d = _segment_3d_masks(
-            image_3d,
-            axis_norm=(0, 1, 2),
-            pmin=1,
-            pmax=99.8,
-            model_dir=base_dir,
-            model_name=model_name,
-        )
-
-        return binary, segmented_image_3d
+    def _segment_3d_volumes(
+        self, image_3d, seg_params: SegmentationParams, label: str, acq_params=None
+    ):
+        return self.segmenter.segment_masks(image_3d, seg_params, label, acq_params)
 
     def segment_masks_3d_file(
         self,
@@ -145,7 +118,22 @@ class Mask3D:
             }
 
         # segments 3D volumes
-        _, segmented_image_3d = self._segment_3d_volumes(image_3d, seg_params, label)
+        context = f"[mask_3d] ROI={roi_name} cycle={label} backend={seg_params.mask_3d_method}"
+        print_log(f"{context}: segmentation started")
+        segmentation_started = perf_counter()
+        try:
+            _, segmented_image_3d = self._segment_3d_volumes(
+                image_3d, seg_params, label, acq_params
+            )
+        except Exception:
+            print_log(
+                f"{context}: segmentation FAILED after {perf_counter() - segmentation_started:.2f} s",
+                status="WARN",
+            )
+            raise
+        print_log(
+            f"{context}: segmentation completed in {perf_counter() - segmentation_started:.2f} s"
+        )
 
         number_masks = np.max(segmented_image_3d)
         print_log(f"$ Number of masks detected: {number_masks}")
@@ -184,9 +172,14 @@ class Mask3D:
             print_log(f"\t3D:{npy_labeled_image_filename_3d}")
 
             # relabels masks with a unique ID
-            segmented_image_3d = relabel_masks(
-                segmented_image_3d, connectivity=3, distance=3
-            )
+            if seg_params.mask_3d_method == "cellpose":
+                segmented_image_3d = relabel_sequential(segmented_image_3d)[0].astype(
+                    np.int32
+                )
+            else:
+                segmented_image_3d = relabel_masks(
+                    segmented_image_3d, connectivity=3, distance=3
+                )
             # saves 3D image
             np.save(npy_labeled_image_filename_3d, segmented_image_3d)
 
