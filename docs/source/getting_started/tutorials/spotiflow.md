@@ -18,6 +18,7 @@ existing `parameters.json`; retain acquisition, alignment and PSF settings:
         "prob_thresh": null,
         "min_distance": 1,
         "subpix": true,
+        "coordinate_mode": "gaussian",
         "device": "cpu",
         "max_tile_size": null
       }
@@ -35,6 +36,7 @@ Per-label overrides under `labels.barcode.segmentedObjects` take precedence.
 | `model_path` | `null` | Local Spotiflow model folder, including config, weights and optional thresholds; overrides model name |
 | `prob_thresh` | `null` | Use model threshold; explicit float in [0,1] changes detection selection |
 | `min_distance` | `1` | Positive integer minimum distance used for peak suppression, in detector pixels |
+| `coordinate_mode` | `"gaussian"` | Gaussian refinement, or `"native"` to export Spotiflow subpixel coordinates without Gaussian fitting |
 | `subpix` | `true` | Apply learned flow-based subpixel offsets |
 | `device` | `cpu` | `cpu`, `auto`, or `cuda`; CUDA environment needed for GPU |
 | `max_tile_size` | `null` | Optional positive integer tile-size limit to reduce inference memory |
@@ -86,11 +88,30 @@ using learned flow vectors converted to Euclidean offsets and aggregated with
 probability weights. It is not fitting a Gaussian to the image. Neither estimator
 is assumed more accurate for DNA-FISH without a comparative benchmark.
 
-Native floating-point detections seed the existing image-based Gaussian fitting.
-The main table contains the resulting coordinates, with the existing Z crop offset
-and XY export ordering. Big-FISH may retain seed coordinates on an ill-conditioned
-fit; pyHiM also retains seeds for nonfinite or out-of-image Gaussian results; export does not assert that every fit converged. Metric sampling uses rounded
-indices without changing the saved native seed coordinates.
+By default, `coordinate_mode: "gaussian"` uses the native floating-point detections
+as seeds for the existing image-based Gaussian fitting. Big-FISH may retain seeds
+for ill-conditioned fits; pyHiM retains seeds for nonfinite or out-of-image results.
+
+To skip Gaussian fitting, add this item inside your existing
+`common.segmentedObjects.spotiflow` object (or its barcode label override):
+
+```json
+"coordinate_mode": "native"
+```
+
+Keep `subpix: true` (the default). Native mode requires a model trained with
+subpixel flow prediction, such as `smfish_3d`; incompatible settings raise an error.
+The primary table then uses Spotiflow's retained subpixel coordinates directly.
+Both modes preserve the table columns, probability scores, quality measurements
+(SNR, skew, flux, etc.), measurement-based rejection, Z crop offset and XY export
+ordering. Metric sampling uses rounded indices without rounding exported coordinates.
+The native audit remains available in both modes. Output metadata records
+`coordinate_mode`; the log reports that fitting was skipped and
+`gaussian_fitting=0.000s` in native mode. Other processing stages still run.
+
+Use separate dataset copies or output folders to compare the two modes without
+overwriting results. Set `coordinate_mode` back to `"gaussian"`, or remove it,
+to restore the existing workflow.
 
 For each source image, a `*_spotiflow_native.ecsv` file is written in the localization
 `data` folder. It records source image metadata, detection ID, original coordinates,

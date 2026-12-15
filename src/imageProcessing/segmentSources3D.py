@@ -56,7 +56,11 @@ from core.saving import _plot_image_3d
 from imageProcessing.alignImages import apply_xy_shift_3d_images
 from imageProcessing.imageProcessing import image_adjust, preprocess_3d_image
 from imageProcessing.makeProjections import reinterpolate_z
-from imageProcessing.segmentation3D import PointDetections3D, Segmentation3D
+from imageProcessing.segmentation3D import (
+    PointDetections3D,
+    Segmentation3D,
+    spotiflow_coordinate_mode,
+)
 from imageProcessing.segmentMasks import (
     _deblend_3d_segmentation_advanced,
 )
@@ -202,6 +206,11 @@ class Localize3D:
         cycle_started = perf_counter()
         timings = {}
         p = self.p
+        coordinate_mode = (
+            spotiflow_coordinate_mode(p.get("spotiflow", {}))
+            if p["3Dmethod"] == "spotiflow"
+            else "gaussian"
+        )
         # excludes the reference fiducial and processes files in the same ROI
         roi = self.current_param.decode_file_parts(
             os.path.basename(filename_to_process)
@@ -218,6 +227,7 @@ class Localize3D:
 
         # creates Table that will hold results
         output_table = new_localization_table()
+        output_table.meta["coordinate_mode"] = coordinate_mode
 
         # - load  and preprocesses 3D fiducial file
         print_log(f"\n\n>>>Processing roi:[{roi}] cycle:[{label}]<<<")
@@ -369,59 +379,67 @@ class Localize3D:
         )
 
         if number_sources > 0:
-            print_log("> Refits spots using gaussian 3D fittings...")
-
-            stage_started = perf_counter()
-            print_log(" > Rescales image values after reinterpolation")
-            image_3d_aligned = exposure.rescale_intensity(
-                image_3d_aligned, out_range=(0, 1)
-            )  # removes negative intensity levels
-
-            # calls bigfish to get 3D sub-pixel coordinates based on 3D gaussian fitting
-            try:
-                # version 0.4
-                spots_subpixel = fit_subpixel(
-                    image_3d_aligned,
-                    spots,
-                    voxel_size_z=p["voxel_size_z"],
-                    voxel_size_yx=p["voxel_size_yx"],
-                    psf_z=p["psf_z"],
-                    psf_yx=p["psf_yx"],
+            if native is not None and coordinate_mode == "native":
+                spots_subpixel = spots.copy()
+                print_log(
+                    f"{context}: using native Spotiflow subpixel coordinates; Gaussian fitting skipped"
                 )
-            except TypeError:
-                # version > 0.5
-                spots_subpixel = fit_subpixel(
-                    image_3d_aligned,
-                    spots,
-                    (
-                        p["voxel_size_z"],
-                        p["voxel_size_yx"],
-                        p["voxel_size_yx"],
-                    ),  # voxel size
-                    (p["psf_z"], p["psf_yx"], p["psf_yx"]),
-                )  # spot radius
+            else:
+                print_log("> Refits spots using gaussian 3D fittings...")
 
-            if native is not None:
-                if spots_subpixel.shape != spots.shape:
-                    raise RuntimeError(
-                        "Gaussian refinement changed the number of Spotiflow detections"
+                stage_started = perf_counter()
+                print_log(" > Rescales image values after reinterpolation")
+                image_3d_aligned = exposure.rescale_intensity(
+                    image_3d_aligned, out_range=(0, 1)
+                )  # removes negative intensity levels
+
+                # calls bigfish to get 3D sub-pixel coordinates based on 3D gaussian fitting
+                try:
+                    # version 0.4
+                    spots_subpixel = fit_subpixel(
+                        image_3d_aligned,
+                        spots,
+                        voxel_size_z=p["voxel_size_z"],
+                        voxel_size_yx=p["voxel_size_yx"],
+                        psf_z=p["psf_z"],
+                        psf_yx=p["psf_yx"],
                     )
-                invalid = (
-                    ~np.isfinite(spots_subpixel).all(axis=1)
-                    | (spots_subpixel < 0).any(axis=1)
-                    | (spots_subpixel >= np.asarray(image_3d_aligned.shape)).any(axis=1)
+                except TypeError:
+                    # version > 0.5
+                    spots_subpixel = fit_subpixel(
+                        image_3d_aligned,
+                        spots,
+                        (
+                            p["voxel_size_z"],
+                            p["voxel_size_yx"],
+                            p["voxel_size_yx"],
+                        ),  # voxel size
+                        (p["psf_z"], p["psf_yx"], p["psf_yx"]),
+                    )  # spot radius
+
+                if native is not None:
+                    if spots_subpixel.shape != spots.shape:
+                        raise RuntimeError(
+                            "Gaussian refinement changed the number of Spotiflow detections"
+                        )
+                    invalid = (
+                        ~np.isfinite(spots_subpixel).all(axis=1)
+                        | (spots_subpixel < 0).any(axis=1)
+                        | (spots_subpixel >= np.asarray(image_3d_aligned.shape)).any(
+                            axis=1
+                        )
+                    )
+                    if invalid.any():
+                        print_log(
+                            "Retaining Spotiflow seeds for invalid Gaussian coordinates",
+                            status="WARN",
+                        )
+                        spots_subpixel[invalid] = spots[invalid]
+
+                timings["gaussian_fitting"] = perf_counter() - stage_started
+                print_log(
+                    f"{context}: Gaussian fitting completed in {timings['gaussian_fitting']:.3f} s"
                 )
-                if invalid.any():
-                    print_log(
-                        "Retaining Spotiflow seeds for invalid Gaussian coordinates",
-                        status="WARN",
-                    )
-                    spots_subpixel[invalid] = spots[invalid]
-
-            timings["gaussian_fitting"] = perf_counter() - stage_started
-            print_log(
-                f"{context}: Gaussian fitting completed in {timings['gaussian_fitting']:.3f} s"
-            )
             stage_started = perf_counter()
             print_log(" > Updating table and saving results")
 
@@ -524,8 +542,9 @@ class Localize3D:
                     )
                 )
             audit.meta["coordinates"] = (
-                "Spotiflow native subpixel points, aligned/subsampled pixels, crop offset restored; main table uses Gaussian refinement"
+                f"Spotiflow native subpixel points, aligned/subsampled pixels, crop offset restored; main coordinate_mode={coordinate_mode}"
             )
+            audit.meta["coordinate_mode"] = coordinate_mode
             audit.meta["source_image"] = os.path.basename(filename_to_process)
             audit_path = os.path.join(
                 data_path,

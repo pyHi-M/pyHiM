@@ -166,11 +166,25 @@ then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
 
 Set `common.segmentedObjects.3Dmethod` (or its barcode label override) to
 `"spotiflow"`. The nested `spotiflow` object accepts `model`, `model_path`,
-`prob_thresh`, `min_distance`, `subpix`, `device`, `max_tile_size`, and
+`prob_thresh`, `min_distance`, `subpix`, `coordinate_mode`, `device`, `max_tile_size`, and
 `window_radius`. See the [complete defaults, JSON example and coordinate semantics](../getting_started/tutorials/spotiflow.md).
 The primary table gains `spotiflow_probability`; StarDist/thresholding rows use
-NaN. Native Spotiflow coordinates are saved separately for comparison with the
-Gaussian-refined primary coordinates.
+NaN. `coordinate_mode` defaults to `"gaussian"` (existing refinement). Use
+`"native"` to skip Gaussian fitting and export Spotiflow subpixel coordinates;
+`subpix` must remain `true` and the model must support subpixel flow prediction.
+Quality measurements and the table schema remain unchanged. Native coordinates
+are also saved separately in both modes. For example, merge this into the existing
+`segmentedObjects` object:
+
+```json
+{
+  "3Dmethod": "spotiflow",
+  "spotiflow": {
+    "coordinate_mode": "native",
+    "subpix": true
+  }
+}
+```
 
 ### 5. buildsPWDmatrix
 

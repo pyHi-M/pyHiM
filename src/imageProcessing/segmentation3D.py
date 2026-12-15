@@ -49,6 +49,16 @@ def log_stardist_device():
         print_log("StarDist inference device: CPU (no GPU visible to TensorFlow)")
 
 
+def spotiflow_coordinate_mode(options):
+    """Validate the estimator choice independently of model loading."""
+    mode = options.get("coordinate_mode", "gaussian")
+    if mode not in ("gaussian", "native"):
+        raise ValueError("spotiflow.coordinate_mode must be gaussian or native")
+    if mode == "native" and options.get("subpix", True) is not True:
+        raise ValueError("spotiflow.coordinate_mode=native requires subpix=true")
+    return mode
+
+
 @dataclass
 class PointDetections3D:
     """Model-native ZYX coordinates and aligned confidence values."""
@@ -254,12 +264,17 @@ class Segmentation3D:
             max_tile_size=None,
         )
         if not isinstance(options, dict) or set(options) - (
-            set(defaults) | {"window_radius"}
+            set(defaults) | {"window_radius", "coordinate_mode"}
         ):
             raise ValueError("Invalid or unknown spotiflow settings")
+        coordinate_mode = spotiflow_coordinate_mode(options)
         settings = {
             **defaults,
-            **{k: v for k, v in options.items() if k != "window_radius"},
+            **{
+                k: v
+                for k, v in options.items()
+                if k not in ("window_radius", "coordinate_mode")
+            },
         }
         image = np.asarray(image)
         if image.ndim != 3 or min(image.shape) < 2 or not np.isfinite(image).all():
@@ -309,6 +324,13 @@ class Segmentation3D:
                     "Spotiflow model must be 3D with one input and output channel"
                 )
             self._spotiflow_models[key] = model
+        if (
+            coordinate_mode == "native"
+            and not self._spotiflow_models[key].config.compute_flow
+        ):
+            raise ValueError(
+                "Native coordinates require a Spotiflow model with subpixel flow prediction"
+            )
         settings["prob_thresh"] = None if threshold is None else float(threshold)
         points, details = self._spotiflow_models[key].predict(
             image, verbose=False, **settings

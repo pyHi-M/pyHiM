@@ -172,7 +172,9 @@ The experimental checkout/environment can remain on disk for comparisons.
 
 `imageProcessing/segmentation3D.py` defines `Segmentation3D`. The mask and
 localization pipelines delegate segmentation to this class and retain their
-existing preprocessing, alignment, Gaussian fitting, measurements and saving.
+existing preprocessing, alignment, measurements and saving. Gaussian fitting is
+the default; `spotiflow.coordinate_mode: "native"` skips it and exports native
+subpixel coordinates. See the [Spotiflow tutorial](../getting_started/tutorials/spotiflow.md).
 Mask methods return the existing `(foreground, labels)` tuple in ZYX
 coordinates. Source methods return volumes for StarDist/thresholding or a
 `PointDetections3D` result for Spotiflow. For localization with StarDist, both

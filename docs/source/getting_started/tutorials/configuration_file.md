@@ -95,3 +95,23 @@ If you have modified an existing `parameters.json`, a copy of the previous versi
 ```
 
 ![Screenshot of "standard settings" window](../../_static/standard_settings.png)
+
+## Spotiflow coordinate estimator
+
+For `localize_3d`, merge the following into `common.segmentedObjects` (or its
+barcode label override), preserving your other settings:
+
+```json
+{
+  "3Dmethod": "spotiflow",
+  "spotiflow": {
+    "coordinate_mode": "native",
+    "subpix": true
+  }
+}
+```
+
+`coordinate_mode` defaults to `"gaussian"`. Native mode skips Gaussian fitting
+and exports Spotiflow subpixel coordinates while retaining quality measurements
+and all localization table columns. See the [Spotiflow tutorial](spotiflow.md)
+for model requirements, full options and comparisons.
