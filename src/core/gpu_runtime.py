@@ -109,10 +109,20 @@ def prepare_gpu_runtime(run_args, allow_reexec=False):
     if not devices or _PREPARED:
         return
     library_dir = torch_library_directory().resolve()
+    # Modern wheels install CUDA components as separate nvidia-* packages;
+    # older cu118 wheels bundle them directly under torch/lib.
+    library_dirs = [library_dir]
+    nvidia_root = library_dir.parent.parent / "nvidia"
+    if nvidia_root.is_dir():
+        library_dirs.extend(
+            sorted(
+                path.resolve() for path in nvidia_root.glob("*/lib") if path.is_dir()
+            )
+        )
     bundled_cudnn = sys.platform.startswith("linux") and any(
-        library_dir.glob("libcudnn*.so*")
+        any(path.glob("libcudnn*.so*")) for path in library_dirs
     )
-    library_path = str(library_dir)
+    library_path = os.pathsep.join(map(str, library_dirs))
     # Checking both path and marker avoids loops while still fixing changed paths.
     needs_restart = bundled_cudnn and (
         os.environ.get(_MARKER) != library_path

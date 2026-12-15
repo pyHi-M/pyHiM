@@ -129,10 +129,11 @@ The CPU PyTorch index is recorded in the lock file. The uv install commands use
 and tqdm; uv must consider PyPI to find the exact locked versions. The full
 installation pins every dependency and both Git revisions.
 
-For GPU experiments, do
-not replace these pins with the latest PyTorch or `tensorflow[and-cuda]`:
-that would change the environment being evaluated. Prepare a separate CUDA
-lock with the matching torch/torchvision versions and test it independently.
+For GPU execution, use the separate `cu128` lock for Blackwell and RTX 2080 Ti,
+or the legacy `cu118` lock for RTX 2080 Ti. See the
+[CPU/NVIDIA installation guide](nvidia_gpu_environment.md). Do not replace the
+CPU pins in place with the latest PyTorch or `tensorflow[and-cuda]`; each stack
+has its own matching dependencies and should be installed in a new environment.
 
 ## Regenerate the lock
 
@@ -230,7 +231,8 @@ It returns foreground and instance arrays in the input ZYX coordinates.
 Touching instances retain separate IDs; IDs are renumbered consecutively
 before saving. Saved 3D NPY masks, 2D maximum projections, names and plots
 use the existing mask pipeline. The existing StarDist relabeling is retained.
-The default lock supports CPU. An experimental CUDA lock is available; see
+The default lock supports CPU. Experimental CUDA 11.8 (legacy) and CUDA 12.8
+(Blackwell and RTX 2080 Ti) locks are available; see
 [CPU/NVIDIA installation and device selection](nvidia_gpu_environment.md).
 A model is reused for successive images within the same Mask3D instance.
 

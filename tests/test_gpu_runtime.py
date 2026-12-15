@@ -183,3 +183,33 @@ def test_legacy_config_discovery_matches_data_manager(tmp_path, monkeypatch):
         lambda root: [(str(tmp_path), [], ["infoList.json", "parameters.json"])],
     )
     assert set(gpu_runtime.requested_torch_devices(args)) == {"cuda"}
+
+
+def test_cli_restarts_with_separate_nvidia_libraries(tmp_path, monkeypatch):
+    args = run_args(tmp_path)
+    lib = tmp_path / "site-packages" / "torch" / "lib"
+    lib.mkdir(parents=True)
+    cudnn = lib.parent.parent / "nvidia" / "cudnn" / "lib"
+    nvrtc = lib.parent.parent / "nvidia" / "cuda_nvrtc" / "lib"
+    cudnn.mkdir(parents=True)
+    nvrtc.mkdir(parents=True)
+    (cudnn / "libcudnn.so.9").touch()
+    monkeypatch.setattr(gpu_runtime, "torch_library_directory", lambda: lib)
+    monkeypatch.setattr(gpu_runtime, "_PREPARED", False)
+    monkeypatch.delenv("PYHIM_CUDA_LIBRARY_PATH", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/old/cuda")
+    monkeypatch.setenv("LD_PRELOAD", "/old/libcudnn.so")
+
+    class Restart(BaseException):
+        pass
+
+    def restart(executable, argv, env):
+        expected = os.pathsep.join(map(str, [lib, nvrtc, cudnn]))
+        assert env["LD_LIBRARY_PATH"] == expected
+        assert env["PYHIM_CUDA_LIBRARY_PATH"] == expected
+        assert "LD_PRELOAD" not in env
+        raise Restart()
+
+    monkeypatch.setattr(os, "execve", restart)
+    with pytest.raises(Restart):
+        gpu_runtime.prepare_gpu_runtime(args, allow_reexec=True)

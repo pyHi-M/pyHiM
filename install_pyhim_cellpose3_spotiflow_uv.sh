@@ -3,13 +3,13 @@
 set -euo pipefail
 
 if [[ $# -gt 2 ]]; then
-    echo "Usage: $0 [new-environment-path] [cpu|cu118]" >&2
+    echo "Usage: $0 [new-environment-path] [cpu|cu118|cu128]" >&2
     exit 2
 fi
 
 PYHIM_BACKEND="${2:-cpu}"
-if [[ "$PYHIM_BACKEND" != cpu && "$PYHIM_BACKEND" != cu118 ]]; then
-    echo "Backend must be cpu or cu118" >&2
+if [[ "$PYHIM_BACKEND" != cpu && "$PYHIM_BACKEND" != cu118 && "$PYHIM_BACKEND" != cu128 ]]; then
+    echo "Backend must be cpu, cu118 or cu128" >&2
     exit 2
 fi
 
