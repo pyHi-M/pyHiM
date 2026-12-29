@@ -1,0 +1,19 @@
+# EXPERIMENTAL: install with -e . and an explicit compatible local apiFISH source.
+# The current apiFISH python-3.11 branch requires Python 3.13 and cannot be used.
+# See docs/source/contributor/dependency_upgrade.md. Transitives are not all pinned.
+astropy==8.0.3
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2
+numba==0.68.1
+photutils==1.13.0
+scikit-image==0.26.0
+scikit-learn==1.9.1
+tensorflow==2.22.0
+keras==3.16.0
+h5py==3.14.0
+tifffile==2026.3.3
+csbdeep==0.8.2
+stardist==0.9.2
+pytest==9.2.0
+traceratops @ git+https://github.com/pyHi-M/traceratops.git@dev

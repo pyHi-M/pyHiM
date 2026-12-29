@@ -219,6 +219,7 @@ Documentation
 
    contributor/dev_env
    contributor/dev_installation
+   contributor/dependency_upgrade
    contributor/coding_style
    contributor/dev_process
    contributor/good_commit
