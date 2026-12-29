@@ -13,11 +13,11 @@ pyHiM has been published and is available as open-source here: pyHiM paper
 
 Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/stable/) and [tutorials](https://pyhim.readthedocs.io/en/stable/getting_started/tutorials.html) illustrating the main steps of pyHiM analysis pipeline.
 
-To install, please follow the instructions [here](https://pyhim.readthedocs.io/en/stable/getting_started/quick_install.html).
+For Python 3.11, follow the canonical [uv installation guide](docs/source/getting_started/quick_install.md) for fresh installs, installation alongside Python 3.9, and migration. Before the migration merges, select `development-python3.11`; afterward use `development`. The stable Python 3.9 guide describes older releases; this migration does not announce a new PyPI release.
 
 After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/stable/user_guide/pyhim_presentation.html) on how to use it.
 
-If you are a developer, follow instructions [here](https://pyhim.readthedocs.io/en/stable/contributor/dev_env.html).
+For development resolution and dependency updates, see [Developer installation](docs/source/contributor/dev_installation.md).
 
 ## Publications
 

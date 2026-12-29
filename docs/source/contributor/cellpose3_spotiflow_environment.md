@@ -2,9 +2,10 @@
 
 This experimental environment starts from `development-python3.11` at
 `ee3ba9604f09d446c2ce8b684a343910ab3160f6`. It adds Cellpose 3.1.1.3 and
-Spotiflow 0.6.5 while preserving the package versions in
-`requirements-py311-resolved.txt`, except for Matplotlib 3.10.8. Matplotlib
-3.8.4 uses PyParsing APIs deprecated in the parent's PyParsing 3.3.3 pin.
+Spotiflow 0.6.5. Its common scientific selection is now preserved separately in
+`environments/py311-cellpose3-spotiflow-base.txt`, including Matplotlib 3.10.8.
+The general `requirements-py311-resolved.txt` has a newer scientific selection;
+keep the optional CPU/CUDA environments separate from that general install.
 The existing StarDist segmentation and
 localization pipeline remains the default. Cellpose 3 is available as an
 optional mask_3d backend; Spotiflow is available as an optional localize_3d backend.
@@ -115,7 +116,7 @@ or incompatible versions of shared dependencies.
 
 | Component | Locked version | Reason |
 |---|---|---|
-| TensorFlow / Keras | 2.12.1 / 2.12.0 | Preserve the Python 3.11 parent's tested StarDist/apiFISH stack |
+| TensorFlow / Keras | 2.12.1 / 2.12.0 | Preserve this environment's tested StarDist/apiFISH stack |
 | NumPy / typing-extensions | 1.24.3 / 4.5.0 | Preserve TensorFlow 2.12's constraints |
 | PyTorch / torchvision | 2.1.2+cpu / 0.16.2+cpu | Matched pair compatible with those constraints |
 | Cellpose / Spotiflow | 3.1.1.3 / 0.6.5 | First combined environment under evaluation |
@@ -151,14 +152,15 @@ uv pip compile --python 3.11 \
 
 Review changes to the Git commit pins and all package versions, then reinstall
 in a fresh environment and rerun the full suite. The override file pins the
-tested Git revisions and Matplotlib version while the input inherits the
-parent's other versions.
+tested Git revisions and Matplotlib version while the input includes the
+separate `environments/py311-cellpose3-spotiflow-base.txt` selection. This avoids
+implicitly upgrading optional environments when the general requirements change.
 The generated lock omits pyHiM itself so the installer can explicitly select
 the intended editable checkout.
 
 TensorFlow 2.12.1 still emits a Python 3.11 `sre_constants` deprecation from
 its own import code. It is an upstream warning; this environment retains
-TensorFlow 2.12.1 for compatibility with the parent's StarDist/apiFISH stack.
+TensorFlow 2.12.1 for compatibility with its tested StarDist/apiFISH stack.
 
 ## Return to your working installation
 
