@@ -29,7 +29,7 @@ keywords = [
     "tifffile",
 ]
 dependencies = [
-    "apifish >= 0.7.0",
+    "apifish >= 0.8.0",
     "dataclasses-json",
     "astropy >= 4.3.1",
     "csbdeep >= 0.8.2",
