@@ -37,6 +37,7 @@ Single-cell results are combined together to calculate:
 import glob
 import os
 import uuid
+from pathlib import Path
 
 import numpy as np
 from apifish.image.io import read_array
@@ -549,12 +550,11 @@ class BuildTraces:
 
                     self.trace_table.save(output_table_filename)
 
-                    filepath_split = output_table_filename.split(".")[0].split(os.sep)
-                    filepath_split.remove("data")
-                    filepath_without_data_folder = (os.sep).join(filepath_split)
+                    table_path = Path(output_table_filename)
+                    plot_base = str(table_path.parent.parent / table_path.stem)
                     # plots results
                     self.trace_table.plots_traces(
-                        [filepath_without_data_folder, "_traces_XYZ", ".png"],
+                        [plot_base, "_traces_XYZ", ".png"],
                         masks=self.masks,
                     )
 
@@ -747,12 +747,11 @@ class BuildTraces:
                 )
                 self.trace_table.save(output_table_filename)
 
-                filepath_split = output_table_filename.split(".")[0].split(os.sep)
-                filepath_split.remove("data")
-                filepath_without_data_folder = (os.sep).join(filepath_split)
+                table_path = Path(output_table_filename)
+                plot_base = str(table_path.parent.parent / table_path.stem)
                 # plots results
                 self.trace_table.plots_traces(
-                    [filepath_without_data_folder, "_traces_XYZ", ".png"],
+                    [plot_base, "_traces_XYZ", ".png"],
                     masks=self.masks,
                 )
 
@@ -774,12 +773,11 @@ class BuildTraces:
         table = LocalizationTable()
         barcode_map, self.unique_barcodes = table.load(file)
 
-        filepath_split = file.split(".")[0].split(os.sep)  # remove ext + split path
-        filepath_split.remove("data")
-        filepath_without_data_folder = (os.sep).join(filepath_split)
+        table_path = Path(file)
+        plot_base = str(table_path.parent.parent / table_path.stem)
 
         table.plot_distribution_fluxes(
-            barcode_map, [filepath_without_data_folder, "_stats", ".png"]
+            barcode_map, [plot_base, "_stats", ".png"]
         )
 
         print_log(f"$ {len(barcode_map)} localizations in {os.path.basename(file)}")
