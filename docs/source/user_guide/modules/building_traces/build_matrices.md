@@ -1,6 +1,6 @@
-# build_matrices
+# build_matrix
 
-*This script will build single-cell pair-wise distance (PWD) matrices, proximity frequency maps, and N-matrices from each `Trace_` file in the `buildsPWDmatrix` folder. *
+The `build_matrix` command uses traceratops to build pairwise distance matrices, proximity maps, and observation counts from trace tables in the configured tracing folder (`tracing` by default).
 
 ## Invoke
 Inside the folder with your input data, run:
@@ -16,10 +16,12 @@ pyhim -C build_matrix
 |---|---|---|---|
 |parameters.json|1|Yes|Parameter file.|
 
+| `tracing/data/Trace_*.ecsv` | 1 or more | Yes | Output of `build_traces`. |
+
 ## Outputs
 |Name shape|Quantity|Description|
 |---|---|---|
-||||
+| `*_PWDscMatrix.npy`, `*_Nmatrix.npy`, `*_uniqueBarcodes.ecsv` | Per trace table | Distance array, observation counts, and barcode order. |
 
 ## Relevant options
 

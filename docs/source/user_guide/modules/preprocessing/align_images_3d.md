@@ -45,3 +45,10 @@ The following steps are implemented:
 - Cross-correlates each block to get an XYZ shift. This provides a 3D local drift correction for each block
 - Stores shifts in output Table that contains values for each block (columns shift_z, shift_x and shift_y).
 - Stores quality of image superposition based on the normalized root mean square matrix for each block in output Table (columns quality_xy, quality_zy, quality_zx).
+
+## Z sampling
+
+Local registration keeps every `acquisition.zBinning`-th plane in both
+the reference and target. The global Z shift is divided by that factor when
+applied to the binned stack. Local registration aligns XY blocks through the
+binned depth and does not use the localization focus window.
