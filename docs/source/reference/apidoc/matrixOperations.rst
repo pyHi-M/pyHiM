@@ -5,7 +5,7 @@ Submodules
 ----------
 
 matrixOperations.build\_matrix\_tempo module
--------------------------------------
+------------------------------------------------
 
 .. automodule:: matrixOperations.build_matrix_tempo
    :members:

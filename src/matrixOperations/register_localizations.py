@@ -161,7 +161,7 @@ class RegisterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -271,15 +271,15 @@ class RegisterLocalizations:
 
         Parameters
         ----------
-        self.alignment_results_table: astropy Table
+        self.alignment_results_table: astropy.table.Table
             alignment_results_table table
 
-        self.alignment_results_table_read: Boolean
+        self.alignment_results_table_read: bool
             True when alignment_results_table table was read from disk
 
         Returns
         -------
-        exit_code: Boolean
+        exit_code: bool
 
         self.dict_error_block_masks: dict
 
@@ -392,7 +392,7 @@ class RegisterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "register_localizations"

@@ -76,14 +76,14 @@ def project_3d_image(img, projection_params: Optional[ProjectionParams]):
 
     Parameters
     ----------
-    img : np.ndarray
+    img : numpy.ndarray
         Input 3D image (z, y, x).
     projection_params : ProjectionParams or None
         Projection settings. If None, falls back to max projection.
 
     Returns
     -------
-    np.ndarray
+    numpy.ndarray
         The projected 2D image.
     """
     if projection_params is None:
@@ -103,7 +103,7 @@ def estimate_background_threshold(img):
 
     Parameters
     ----------
-    img : np.ndarray
+    img : numpy.ndarray
         Input image from which to estimate a background-like threshold.
 
     Returns
@@ -127,7 +127,7 @@ def signal_fraction_above_threshold(img_slice, threshold):
 
     Parameters
     ----------
-    img_slice : np.ndarray
+    img_slice : numpy.ndarray
         Slice volume to evaluate.
     threshold : float
         Intensity threshold used to define signal pixels.
@@ -147,7 +147,7 @@ def slice_has_signal(img_slice, threshold, min_fraction):
 
     Parameters
     ----------
-    img_slice : np.ndarray
+    img_slice : numpy.ndarray
         Slice volume to evaluate.
     threshold : float
         Background threshold.
@@ -196,7 +196,7 @@ def _filter_outlier_shifts(shifts):
 
     Returns
     -------
-    np.ndarray
+    numpy.ndarray
         Filtered shift values.
     """
     if len(shifts) < 3:
@@ -224,9 +224,9 @@ def _estimate_z_shift_from_axis_slices(
 
     Parameters
     ----------
-    ref_img : np.ndarray
+    ref_img : numpy.ndarray
         Reference 3D image in (z, y, x) order.
-    target_img : np.ndarray
+    target_img : numpy.ndarray
         Target 3D image in (z, y, x) order.
     axis : int
         Spatial axis used to define slices (1 for y, 2 for x).
@@ -322,9 +322,9 @@ def compute_global_z_shift_from_slices(
 
     Parameters
     ----------
-    ref_img : np.ndarray
+    ref_img : numpy.ndarray
         Reference 3D image in (z, y, x) order.
-    target_img : np.ndarray
+    target_img : numpy.ndarray
         Target 3D image in (z, y, x) order (already xy-aligned).
     slice_size : int
         Target width for x/y slicing before z-shift polling.
@@ -450,9 +450,9 @@ class RegisterGlobal(Feature):
 
         Parameters
         ----------
-        raw_3d_img : np.ndarray
+        raw_3d_img : numpy.ndarray
             Target fiducial image stack in (z, y, x).
-        reference_3d_img : np.ndarray
+        reference_3d_img : numpy.ndarray
             Reference fiducial image stack in (z, y, x).
 
         Returns
@@ -870,14 +870,14 @@ def apply_registrations_to_filename(
 
     Parameters
     ----------
-    filename_to_process : string
+    filename_to_process : str
         file to apply registration to
-    dict_shifts : Dictionary
+    dict_shifts : dict
         contains the shifts to be applied to all rois
 
     Returns
     -------
-    None.
+    None
 
     """
     # gets shift from dictionary
@@ -945,13 +945,13 @@ def apply_registrations_to_current_folder(
 
     Parameters
     ----------
-    data_path : TYPE
+    data_path : str
         DESCRIPTION.
-    current_param : Parameters class
+    current_param : core.parameters.Parameters
 
     Returns
     -------
-    None.
+    None
 
     """
     files_folder = glob.glob(data_path + os.sep + "*.tif")
@@ -1006,21 +1006,24 @@ def apply_registrations_to_current_folder(
 
 
 def apply_xy_shift_3d_images(image, shift, parallel_execution=True, z_binning=1):
-    """Applies a rigid shift to 2D or 3D images.
-    z_binning
-        For 3D images, accepted shift orders are:
-        - (y, x): interpreted as XY-only shift with z=0
-        - (z, y, x): interpreted as full 3D shift
+    """Apply a rigid shift to a 2D image or 3D volume.
 
-        Parameters
-        ----------
-        images : 3D numpy array
-            image to process.
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Image or volume to shift.
+    shift : tuple
+        Shift in (y, x) or (z, y, x) order. For a volume, a two-element
+        shift leaves Z unchanged.
+    parallel_execution : bool, optional
+        Use an available Dask client.
+    z_binning : int, optional
+        Factor used to scale the Z shift for binned volumes.
 
-        Returns
-        -------
-        shifted 3D image.
-
+    Returns
+    -------
+    numpy.ndarray
+        Shifted image or volume.
     """
     client = try_get_client() if parallel_execution else None
     number_planes = image.shape[0]
@@ -1081,7 +1084,7 @@ def apply_shift_3d_images(image, shift):
 
     Parameters
     ----------
-    image : np.ndarray
+    image : numpy.ndarray
         Input 3D image in (z, x, y) axis order.
     shift : array-like
         Shift values as either (x, y) or (z, x, y).
@@ -1089,7 +1092,7 @@ def apply_shift_3d_images(image, shift):
 
     Returns
     -------
-    np.ndarray
+    numpy.ndarray
         Shifted 3D image.
     """
     if image.ndim != 3:
@@ -1377,11 +1380,11 @@ def combine_blocks_image_by_reprojection(
 
     Parameters
     ----------
-    block_ref : npy array
+    block_ref : numpy.ndarray
         return of view_as_blocks()
-    block_target : npy array
+    block_target : numpy.ndarray
         return of view_as_blocks()
-    shift_matrices : list of npy arrays
+    shift_matrices : list[numpy.ndarray]
         index 0 contains Z, index 1 X and index 2 Y
     axis1 : int
         axis used for the reprojection: The default is 0.

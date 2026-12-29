@@ -313,14 +313,14 @@ def tessellate_masks(segm_deblend):
 
     Parameters
     ----------
-    segm_deblend : TYPE
+    segm_deblend : photutils.segmentation.SegmentationImage
         Labeled mask.
 
     Returns
     -------
-    voronoi_data : TYPE
+    voronoi_data : scipy.spatial.Voronoi
         DESCRIPTION.
-    mask_voronoi : TYPE
+    mask_voronoi : numpy.ndarray
         DESCRIPTION.
 
     """
@@ -425,10 +425,10 @@ def get_tessellation(xy, img_shape):
     #    ridge_points ndarray of ints, shape (nridges, 2)
     #        Indices of the points between which each Voronoi ridge lies.
     #
-    #    ridge_vertices list of list of ints, shape (nridges, *)
+    #    ridge_vertices list of list of ints, shape (nridges, ``*``)
     #        Indices of the Voronoi vertices forming each Voronoi ridge.
     #
-    #    regions list of list of ints, shape (nregions, *)
+    #    regions list of list of ints, shape (nregions, ``*``)
     #        Indices of the Voronoi vertices forming each Voronoi region. -1 indicates vertex outside the Voronoi diagram.
     #
     #    point_region list of ints, shape (npoints)
@@ -440,14 +440,14 @@ def get_tessellation(xy, img_shape):
 
     Parameters
     ----------
-    xy : TYPE
+    xy : numpy.ndarray
         DESCRIPTION.
-    img_shape : TYPE
+    img_shape : tuple
         DESCRIPTION.
 
     Returns
     -------
-    voronoi_data : TYPE
+    voronoi_data : scipy.spatial.Voronoi
         DESCRIPTION.
 
 
@@ -473,12 +473,13 @@ def segment_mask_inhomog_background(im, seg_params: SegmentationParams):
 
     Parameters
     ----------
-    im : 2D np array
+    im : numpy.ndarray
         image to be segmented.
 
     Returns
     -------
-    segm_deblend: 2D np array where each pixel contains the label of the mask segmented. Background: 0
+    segm_deblend : photutils.segmentation.SegmentationImage
+        Two-dimensional mask labels with zero for background.
 
     """
     # removes background
@@ -539,12 +540,15 @@ def segment_mask_stardist(im, seg_params: SegmentationParams):
 
     Parameters
     ----------
-    im : 2D np array
+    im : numpy.ndarray
         image to be segmented.
 
     Returns
     -------
-    segm_deblend: 2D np array where each pixel contains the label of the mask segmented. Background: 0
+    segm_deblend : photutils.segmentation.SegmentationImage
+        Two-dimensional mask labels with zero for background.
+    labeled : numpy.ndarray
+        Original StarDist labels before filtering.
 
     """
 
@@ -1056,7 +1060,7 @@ def _deblend_3d_segmentation(binary):
 
     Returns
     -------
-    None.
+    None
 
     """
 
@@ -1090,7 +1094,7 @@ def _deblend_3d_segmentation_advanced(binary):
 
     Returns
     -------
-    ndarray
+    numpy.ndarray
         Labeled 3D segmentation.
     """
 

@@ -240,7 +240,7 @@ class Mask3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -338,7 +338,7 @@ class Mask3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "mask_3d"
@@ -517,14 +517,14 @@ def plot_image_3d(image_3d, masks):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         image in 3D.
     localizations : list
         list of localizations to overlay onto 3D image. The default is None.
 
     Returns
     -------
-    figure handle
+    matplotlib.figure.Figure
 
     """
 
@@ -536,16 +536,16 @@ def relabel_masks(labeled_img, connectivity=3, distance=3):
     Corrects a labeled mask image by applying watershed segmentation to separate fused masks
     and relabeling connected components to ensure consistency.
 
-    Parameters:
-    -----------
-    labeled_img : ndarray
+    Parameters
+    ----------
+    labeled_img : numpy.ndarray
         The input labeled image where each object has a unique label.
     connectivity : int, optional
         The connectivity for defining connected components (1=4-connectivity, 2=8-connectivity).
 
-    Returns:
-    --------
-    corrected_labels : ndarray
+    Returns
+    -------
+    corrected_labels : numpy.ndarray
         The relabeled mask image where touching masks are separated.
     """
     # Count original labels
