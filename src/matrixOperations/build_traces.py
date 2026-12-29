@@ -776,9 +776,7 @@ class BuildTraces:
         table_path = Path(file)
         plot_base = str(table_path.parent.parent / table_path.stem)
 
-        table.plot_distribution_fluxes(
-            barcode_map, [plot_base, "_stats", ".png"]
-        )
+        table.plot_distribution_fluxes(barcode_map, [plot_base, "_stats", ".png"])
 
         print_log(f"$ {len(barcode_map)} localizations in {os.path.basename(file)}")
         if "3D" in os.path.basename(file):

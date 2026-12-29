@@ -6,7 +6,7 @@ set -euo pipefail
 # -----------------------------
 
 PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON_VERSION="3.9"
+PYTHON_VERSION="3.11"
 
 # -----------------------------
 # Install uv if missing
