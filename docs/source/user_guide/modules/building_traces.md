@@ -17,21 +17,13 @@ The main method for building chromatin traces is `build_traces`.
 
 `build_traces` also supports optional BED-driven barcode/genomic annotation through the `barcode_coordinates_BEDfile` parameter in `buildsPWDmatrix` (see the detailed `build_traces` page below).
 
-Chromatin trace tables can be post-processed using multiple scripts:
-
-- `trace_analyser`: quantifies several quantities from a trace table.
-- `trace_filter_advanced`: applies advanced filtering to trace tables.
-- `trace_assign_mask`: assigns a label to traces using a user-provided mask file.
-- `trace_combinator`: combines/merges multiple trace tables (e.g. from different replicates or FOVs) using the folder architecture of pyHiM.
-- `trace_plot`: script to plot one or multiple traces in 3D.
-
-
+For standalone trace analysis, filtering, and plotting, see the
+[traceratops migration guide](building_traces/traceratops_migration.md).
 
 ## Building pairwise distance maps
 
-Finally, trace tables can be converted to pairwise distance matrices using either the `pyHiM`  built-in method:`build_matrices`, or using an external script: `trace_to_matrix`).
-
-
+Run `pyhim -C build_matrix` as part of the pyHiM pipeline, or use the standalone
+traceratops command `trace_to_matrix` to process existing trace tables.
 
 ## Detailed description of methods and scripts
 
@@ -41,6 +33,6 @@ Finally, trace tables can be converted to pairwise distance matrices using eithe
 building_traces/filter_localizations
 building_traces/register_localizations
 building_traces/build_traces
-building_traces/trace_analyser
+building_traces/traceratops_migration
 building_traces/build_matrices
 ```

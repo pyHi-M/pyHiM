@@ -28,11 +28,17 @@ conda activate pyHiM
 To use the latest version (development), please follow the [developer installation](../contributor/dev_installation.md).
 ```
 
+Install Git first so pip can fetch the compatible traceratops release.
+
 ```bash
-pip install pyhim
+python -m pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" "tensorflow==2.19.0" pyhim
 ```
 
-```{note}
-To check if pyHiM is well installed, run:
-`pyhim --help`
+See the [traceratops migration guide](../user_guide/modules/building_traces/traceratops_migration.md) for compatibility and command changes.
+
+Verify both commands in the activated environment:
+
+```bash
+pyhim --help
+trace_analyzer --help
 ```
