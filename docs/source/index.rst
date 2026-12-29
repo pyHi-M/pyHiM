@@ -211,6 +211,7 @@ Documentation
 
    reference/pyhim_class_diagram
    reference/infoList_comprehension
+   reference/Chromatin_trace_table
    reference/apidoc/modules
 
 .. toctree::

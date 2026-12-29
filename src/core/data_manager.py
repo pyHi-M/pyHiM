@@ -418,12 +418,12 @@ class DataManager:
 
         Parameters
         ----------
-        file_name : string
+        file_name : str
             filename to decode
 
         Returns
         -------
-        Dict with file_parts.
+        dict
 
         """
         # decodes regular expressions
