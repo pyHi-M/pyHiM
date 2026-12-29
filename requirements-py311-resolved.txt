@@ -1,7 +1,7 @@
 absl-py==2.5.1
-apifish @ git+https://github.com/apiFISH/apiFISH.git@python-3.11
+apifish @ git+https://github.com/apiFISH/apiFISH.git@32cd55c1b87622a7e0306cdf025bfb87f8318fea
 -e .
-astropy==6.0.1
+astropy==7.2.4
 astropy-iers-data==0.2026.12.7.0.34.41
 astunparse==1.6.3
 big-fish==0.6.2
@@ -17,7 +17,7 @@ cycler==0.12.1
 dask==2026.11.0
 dataclasses-json==0.6.7
 distributed==2026.11.0
-flatbuffers==25.12.19
+flatbuffers==26.12.11
 fonttools==4.69.1
 fsspec==2026.9.0
 gast==0.4.0
@@ -39,19 +39,19 @@ kiwisolver==1.5.1
 lazy-importer==0.1.0
 lazy-loader==0.6
 libclang==18.1.1
-llvmlite==0.42.0
+llvmlite==0.50.0
 locket==1.0.0
 markdown==3.11.4
 markupsafe==3.0.4
 marshmallow==3.26.2
-matplotlib==3.8.4
+matplotlib==3.10.9
 ml-dtypes==0.5.4
 mrc==0.3.1
 msgpack==1.2.4
 mypy-extensions==1.2.0
 narwhals==2.31.0
 networkx==3.6.1
-numba==0.59.1
+numba==0.68.1
 numpy==1.24.3
 oauthlib==4.0.1
 opt-einsum==3.4.0
@@ -79,7 +79,7 @@ requests-oauthlib==2.0.0
 roipoly==0.5.3
 scikit-image==0.26.0
 scikit-learn==1.9.1
-scipy==1.11.4
+scipy==1.15.3
 seaborn==0.13.2
 setuptools==84.2.1
 six==1.17.0
