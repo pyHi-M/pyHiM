@@ -57,7 +57,6 @@ from skimage import measure
 from skimage.feature import peak_local_max
 from skimage.measure import label, regionprops
 from skimage.segmentation import watershed
-from skimage.util.apply_parallel import apply_parallel
 from stardist import random_label_cmap
 from stardist.models import StarDist2D, StarDist3D
 from tqdm import trange
@@ -1067,7 +1066,7 @@ def _deblend_3d_segmentation(binary):
     binary = binary > 0
     print_log(" > Constructing distance matrix from 3D binary mask...")
 
-    distance = apply_parallel(ndi.distance_transform_edt, binary)
+    distance = ndi.distance_transform_edt(binary)
 
     print_log(" > Deblending sources in 3D by watersheding...")
     coords = peak_local_max(distance, footprint=np.ones((10, 10, 25)), labels=binary)
@@ -1077,6 +1076,40 @@ def _deblend_3d_segmentation(binary):
 
     labels = watershed(-distance, markers, mask=binary)
     return labels
+
+
+def _distance_peak_centers(distance, footprint, min_distance, mask):
+    """Select one central seed per connected maximum plateau, deterministically.
+
+    Distance transforms of voxel masks often have flat maxima. Spacing individual
+    plateau voxels can seed the same spot more than once, and makes the result
+    depend on the ordering of equal peaks. Collapse plateaus before enforcing
+    the existing Chebyshev separation between distinct maxima.
+    """
+    coords = peak_local_max(
+        distance,
+        footprint=footprint,
+        min_distance=1,
+        labels=mask,
+        exclude_border=max(1, min_distance),
+    )
+    maxima = np.zeros(distance.shape, dtype=bool)
+    maxima[tuple(coords.T)] = True
+    plateaus, _ = ndi.label(maxima, structure=np.ones((3,) * distance.ndim))
+    centers = []
+    for region in regionprops(plateaus):
+        points = region.coords
+        # argmin resolves equidistant central voxels in coordinate order.
+        center = points[np.argmin(np.sum((points - points.mean(axis=0)) ** 2, axis=1))]
+        centers.append(center)
+    centers.sort(key=lambda c: (-distance[tuple(c)], *c))
+    selected = []
+    for center in centers:
+        if not selected or np.all(
+            np.max(np.abs(np.asarray(selected) - center), axis=1) >= min_distance
+        ):
+            selected.append(center)
+    return np.asarray(selected, dtype=int).reshape(-1, distance.ndim)
 
 
 def _deblend_3d_segmentation_advanced(binary):
@@ -1103,7 +1136,7 @@ def _deblend_3d_segmentation_advanced(binary):
 
     # First watershed
     print_log(" > Deblending sources in 3D by watersheding (part 1)...")
-    distance = apply_parallel(ndi.distance_transform_edt, binary)
+    distance = ndi.distance_transform_edt(binary)
 
     coords_1 = peak_local_max(
         distance,
@@ -1115,12 +1148,11 @@ def _deblend_3d_segmentation_advanced(binary):
     peak_values = distance[tuple(coords_1.T)]
     min_dist = int(np.median(peak_values))
 
-    coords_2 = peak_local_max(
+    coords_2 = _distance_peak_centers(
         distance,
         footprint=np.ones((10, 10, 25)),
         min_distance=(min_dist * 2),
-        labels=binary,
-        exclude_border=True,
+        mask=binary,
     )
 
     marker_mask = np.zeros(distance.shape, dtype=bool)
