@@ -16,6 +16,7 @@ sphinxcontrib-serializinghtml<1.1.5
 nbsphinx
 sphinx-book-theme
 ipython
+matplotlib-inline==0.1.7
 
 # Real imports needed by autodoc
 dataclasses-json==0.6.7

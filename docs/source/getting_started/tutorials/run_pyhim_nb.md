@@ -19,13 +19,18 @@ Replace `pyHiM` by your `environment name` if you called it something else.
 
 2. Install a tool to manage jupyter notebook like [JupyterLab: <img src="notebooks/_static/Download-Icon.png" width="50"/>](https://jupyter.org/install#jupyterlab)
 ```sh
-conda install jupyterlab
+conda install jupyterlab ipykernel matplotlib-inline=0.1.7
 ```
 
-3. We recommend to create a specific kernel to run pyHiM on JupyterLab with the good environment:
+The pyHiM Python 3.9 environment uses Matplotlib 3.5.1. Keep
+`matplotlib-inline` at 0.1.7 in this environment: newer 0.2.x releases use a
+Matplotlib `RcParams` API that is unavailable in Matplotlib 3.5.1. Install
+JupyterLab and this compatible inline backend in the pyHiM environment before
+starting JupyterLab.
+
+3. Create a specific kernel to run pyHiM on JupyterLab with the correct environment:
 
 ```
-conda install ipykernel
 ipython kernel install --user --name=pyHiM-kernel
 ```
 

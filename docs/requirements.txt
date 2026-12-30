@@ -33,7 +33,7 @@ markdown-it-py==2.2.0
 markupsafe==3.0.4
 marshmallow==3.26.2
 matplotlib==3.5.1
-matplotlib-inline==0.2.2
+matplotlib-inline==0.1.7
 mdit-py-plugins==0.3.5
 mdurl==0.1.2
 mistune==3.3.4
