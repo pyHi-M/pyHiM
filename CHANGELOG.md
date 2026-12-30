@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+Development changes for the next release will be recorded here.
+
 ## [1.0.0] - 2026-12-30
 
 This release establishes the 1.0 compatibility boundary for the extraction of
