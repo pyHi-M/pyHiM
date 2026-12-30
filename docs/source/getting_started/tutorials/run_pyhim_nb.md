@@ -32,12 +32,15 @@ Install the checked-out pyHiM source, the compatible traceratops release,
 JupyterLab, and the tutorial dependencies into this environment:
 
 ```sh
-uv pip install -e . "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" "tensorflow==2.19.0" jupyterlab ipykernel "matplotlib-inline==0.1.7"
+uv pip install -e . "numpy==1.26.4"
+uv pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" "tensorflow==2.19.0" jupyterlab ipykernel "matplotlib-inline==0.1.7"
 ```
 
-The Python 3.9 pyHiM environment uses Matplotlib 3.5.1. `matplotlib-inline`
-0.1.7 is pinned because 0.2.x uses an `RcParams` API that Matplotlib 3.5.1
-does not provide.
+The tested Python 3.9 stack uses NumPy 1.26.4 and Matplotlib 3.5.1.
+`matplotlib-inline` 0.1.7 is pinned because 0.2.x uses an `RcParams` API that
+Matplotlib 3.5.1 does not provide. NumPy 2.x is excluded by pyHiM's package
+metadata because the Matplotlib 3.5.1 binary extension is built against NumPy
+1.x.
 
 Register this environment as a Jupyter kernel and launch JupyterLab:
 
