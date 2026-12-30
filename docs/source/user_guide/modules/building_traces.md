@@ -30,6 +30,7 @@ traceratops command `trace_to_matrix` to process existing trace tables.
 ```{toctree}
 :maxdepth: 1
 
+building_traces/merge_inputs
 building_traces/filter_localizations
 building_traces/register_localizations
 building_traces/build_traces
