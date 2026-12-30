@@ -275,7 +275,7 @@ class BuildTraces:
 
         Returns
         -------
-        coords : np array
+        coords : numpy.ndarray
             vector with coordinates in nanometers.
 
         """
@@ -294,7 +294,8 @@ class BuildTraces:
 
         Returns
         -------
-        sc_distance_table
+        None
+            Trace rows are appended to the instance table.
 
         """
         # sorts Table by cellID
@@ -356,7 +357,7 @@ class BuildTraces:
 
         Parameters
         ----------
-        files_in_folder : list of str
+        files_in_folder : list[str]
             list of TIF files to be explored.
 
         Returns
@@ -484,25 +485,25 @@ class BuildTraces:
 
         Parameters
         ----------
-        output_filename : string
-        self.current_param : Parameters Class
-        self.current_folder : string
+        output_filename : str
+        self.current_param : core.parameters.Parameters
+        self.current_folder : str
 
         self.pixel_size : dict, optional
             pixel_size = {'x': pixelSizeXY,
                         'y': pixelSizeXY,
                         'z': pixel_size_z}
+
             The default is 0.1 for x and y, 0.25 for z. Pixelsize in um
 
         self.log_name_md : str, optional
             Filename of Markdown output. The default is "log.md".
         self.ndims : int, optional
             indicates whether barcodes were localized in 2 or 3D. The default is 3.
-        self.mask_identifier:
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -615,9 +616,10 @@ class BuildTraces:
 
         Parameters
         ----------
-        coordinates : numpy array, float
+        coordinates : numpy.ndarray
             Matrix containing the xyz coordinates of barcodes.
-        distance_threshold : float, default 1.0
+        distance_threshold : float
+            Distance threshold, default 1.0.
             Distance threshold in pixels used to detect neighboring barcodes.
 
         Returns
@@ -808,14 +810,14 @@ class BuildTraces:
 
         Parameters
         ----------
-        current_param : class
+        current_param : core.parameters.Parameters
             Parameters
-        current_log : class
+        current_log : object
             logging class.
 
         Returns
         -------
-        None.
+        None
 
         """
         self.label = "barcode"

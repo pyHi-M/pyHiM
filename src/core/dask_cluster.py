@@ -72,7 +72,7 @@ def try_get_client():
 
     Returns
     -------
-    Dask.Client
+    distributed.Client
         Client instance or None
     """
     try:

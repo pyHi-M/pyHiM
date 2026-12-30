@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyhim"
-version = "1.0.0.dev2"
+version = "1.0.0"
 description = "Pipeline and functions to analyse multiplexed DNA-FISH data"
 readme = "README.md"
 authors = [
@@ -37,7 +37,9 @@ dependencies = [
     "matplotlib == 3.5.1; python_version < '3.11'",
     "matplotlib >= 3.7, < 4; python_version >= '3.11'",
     "numba >= 0.54.1",
-    "numpy >= 1.19.5",
+    # Matplotlib 3.5.1 (the Python 3.9 runtime pin below) is not compatible
+    # with NumPy 2.x binary wheels. Keep the supported package range on NumPy 1.x.
+    "numpy >= 1.19.5, < 2",
     "photutils >= 1.1.0",
     "pympler >= 1.0.1",
     "roipoly >= 0.5.3",
