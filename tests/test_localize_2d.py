@@ -6,6 +6,10 @@ Check the non regression of Localize2D feature"""
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
 
 from core.data_manager import extract_files
 
@@ -42,6 +46,11 @@ def template_test_localize_2d(mode: str):
             filename = f"{short_filename}.{extension}"
         tmp_file = os.path.join(generated_align_images, filename)
         out_file = os.path.join(reference_outputs, filename)
+        if extension == "ecsv":
+            # The external dataset still contains Photutils 1.1 .dat results.
+            out_file = (
+                Path(__file__).parent / "fixtures" / "localize_2d" / mode / filename
+            )
         assert os.path.exists(out_file)
         if extension == "npy":
             assert compare_npy_files(tmp_file, out_file)
@@ -49,6 +58,24 @@ def template_test_localize_2d(mode: str):
             assert image_pixel_differences(tmp_file, out_file)
         elif extension == "json":
             assert compare_line_by_line(tmp_file, out_file)
+        elif extension == "ecsv":
+            actual = Table.read(tmp_file, format="ascii.ecsv")
+            expected = Table.read(out_file, format="ascii.ecsv")
+            assert actual.colnames == expected.colnames
+            assert len(actual) == len(expected)
+            # UUIDs and metadata change on each run; compare every measurement.
+            for table in (actual, expected):
+                table.sort(["ROI #", "Barcode #", "id"])
+            for column in actual.colnames:
+                if column != "Buid":
+                    np.testing.assert_allclose(
+                        actual[column],
+                        expected[column],
+                        rtol=1e-12,
+                        atol=1e-12,
+                        equal_nan=True,
+                        err_msg=column,
+                    )
         elif extension == "dat":
             assert compare_line_by_line(
                 tmp_file,

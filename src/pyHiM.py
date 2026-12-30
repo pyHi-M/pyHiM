@@ -2,14 +2,13 @@
 # -*- coding: utf-8 -*-
 """Main file of pyHiM, include the top-level mechanism."""
 
-__version__ = "0.10.0"
-
-from datetime import datetime
-
 import core.function_caller as fc
+from _version import __version__
 from core.data_manager import DataManager
 from core.parameters import Parameters
-from core.pyhim_logging import Logger, print_analyzing_label, print_log
+from core.pyhim_logging import Logger, print_log
+
+# from core.pyhim_logging import print_analyzing_label
 from core.run_args import RunArgs
 
 
@@ -23,8 +22,6 @@ def main(command_line_arguments=None):
         For example, to test the pyHiM run from tests folder.
         By default None.
     """
-    begin_time = datetime.now()
-
     run_args = RunArgs(command_line_arguments)
 
     logger = Logger(
@@ -34,13 +31,17 @@ def main(command_line_arguments=None):
         init_msg=run_args.args_to_str(),
     )
 
+    _log_available_gpus()
+
     datam = DataManager(
         run_args.data_path,
         logger.md_filename,
         param_file=run_args.params_path,
     )
 
-    pipe = fc.Pipeline(datam, run_args.cmd_list, run_args.parallel, logger)
+    pipe = fc.Pipeline(
+        datam, run_args.cmd_list, run_args.parallel, logger, run_args.input_file
+    )
     pipe.lauch_dask_scheduler(threads_requested=run_args.thread_nbr, maximum_load=0.8)
 
     pipe.run()
@@ -54,7 +55,7 @@ def main(command_line_arguments=None):
         # sets parameters with old way (temporary during pyHiM restructuration)
         current_param = Parameters(raw_dict, root_folder=datam.m_data_path, label=label)
 
-        print_analyzing_label(f"Analyzing label: {label}")
+        # print_analyzing_label(f"Analyzing label: {label}")
 
         current_param.param_dict["parallel"] = pipe.parallel
         current_param.param_dict["fileNameMD"] = logger.md_filename
@@ -83,6 +84,7 @@ def main(command_line_arguments=None):
                 datam.dict_shifts_path,
                 datam.processed_roi,
                 datam.acquisition_params.zBinning,
+                single_file_to_process=run_args.input_file,
             )
 
         # [segments DAPI and sources in 2D]
@@ -111,6 +113,7 @@ def main(command_line_arguments=None):
                 datam.dict_shifts_path,
                 datam.acquisition_params,
                 registration_params,
+                single_file_to_process=run_args.input_file,
             )
         # [align masks in 3D]
         if "shift_mask" in pipe.cmds and (label in ("DAPI", "mask")):
@@ -151,7 +154,7 @@ def main(command_line_arguments=None):
         # sets parameters with old way (temporary during pyHiM restructuration)
         current_param = Parameters(raw_dict, root_folder=datam.m_data_path, label=label)
 
-        print_analyzing_label(f"Analyzing label: {label}")
+        # print_analyzing_label(f"Analyzing label: {label}")
 
         current_param.param_dict["parallel"] = pipe.parallel
         current_param.param_dict["fileNameMD"] = logger.md_filename
@@ -167,6 +170,20 @@ def main(command_line_arguments=None):
                 segmentation_params,
                 matrix_params,
             )
+
+        # [merge localization and registration tables before building traces]
+        if "merge_inputs" in pipe.cmds and label == "barcode":
+            segmentation_params = datam.labelled_params[label].segmentation
+            registration_params = datam.labelled_params[label].registration
+            merged_local_shifts = fc.merge_inputs(
+                current_param,
+                label,
+                datam.m_data_path,
+                segmentation_params,
+                registration_params,
+            )
+            if merged_local_shifts:
+                datam.local_shifts_path = merged_local_shifts
 
         # [registers barcode localization table]
         if "register_localizations" in pipe.cmds and label == "barcode":
@@ -217,8 +234,18 @@ def main(command_line_arguments=None):
 
     del pipe
 
-    print_log("\n==================== Normal termination ====================\n")
-    print_log(f"Elapsed time: {datetime.now() - begin_time}")
+
+def _log_available_gpus():
+    try:
+        import tensorflow as tf
+
+        gpus = tf.config.list_physical_devices("GPU")
+        print_log(f"TensorFlow detected {len(gpus)} GPU(s) available.")
+    except Exception as exc:  # pragma: no cover - best effort reporting
+        print_log(
+            f"Unable to determine GPU availability via TensorFlow: {exc}",
+            status="WARN",
+        )
 
 
 if __name__ == "__main__":

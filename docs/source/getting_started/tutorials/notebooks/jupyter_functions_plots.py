@@ -7,34 +7,66 @@ Created on Thu Mar 17 14:55:21 2022
 """
 
 import glob
+import io
+import json
 import os
-import shutil
+from pathlib import Path
 
 import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
+from astropy.table import Table
+from IPython.display import Image, display
 from matplotlib import rcParams
 
 
 def copy_localization_table(input_folder):
-    source = os.path.join(input_folder, "localizations_3D_barcode_example.dat")
-    dest = os.path.join(
-        input_folder,
-        "analysis_localizations",
-        "localize_3d",
-        "data",
-        "localizations_3D_barcode.dat",
-    )
-    folder_path = os.path.join(
-        input_folder, "analysis_localizations", "localize_3d", "data"
-    )
-    if not os.path.exists(folder_path):
-        os.makedirs(folder_path)
-    shutil.copyfile(source, dest)
+    """Prepare an optional full-field ECSV table for clustering."""
+    root = Path(input_folder)
+    candidates = [
+        root / f"localizations_3D_barcode_example.{suffix}"
+        for suffix in ("ecsv", "dat")
+    ]
+    source = next((path for path in candidates if path.is_file()), None)
+    if source is None:
+        raise FileNotFoundError(
+            f"Expected {candidates[0].name} or {candidates[1].name} in {root}"
+        )
+    try:
+        table = Table.read(source, format="ascii.ecsv")
+    except ValueError as exc:
+        raise ValueError(f"{source} must contain Astropy ECSV data") from exc
 
-    # copy the parameters.json in new root
-    source = os.path.join(input_folder, "parameters.json")
-    dest = os.path.join(input_folder, "analysis_localizations", "parameters.json")
-    shutil.copyfile(source, dest)
+    parameters = json.loads((root / "parameters.json").read_text())
+    common = parameters["common"]
+    segmentation = common["segmentedObjects"]
+    common["buildsPWDmatrix"]["tracing_method"] = ["clustering"]
+    analysis = root / "analysis_localizations"
+    folder = analysis / segmentation.get("localize_3d_folder", "localize_3d") / "data"
+    prefix = segmentation.get("outputFile", "localizations")
+    folder.mkdir(parents=True, exist_ok=True)
+    table.write(
+        folder / f"{prefix}_3D_barcode.ecsv", format="ascii.ecsv", overwrite=True
+    )
+    (analysis / "parameters.json").write_text(json.dumps(parameters, indent=2))
+    return analysis
+
+
+def plot_output(input_folder, folder, pattern, title):
+    """Display the first matching output without changing the working directory."""
+    matches = sorted((Path(input_folder) / folder).glob(pattern))
+    if not matches:
+        print(
+            f"No plot matching {folder}/{pattern}. Check the preceding command output."
+        )
+        return
+    fig, axis = plt.subplots(figsize=(10, 6))
+    axis.imshow(mpimg.imread(matches[0]))
+    axis.set_title(title)
+    axis.axis("off")
+    with io.BytesIO() as buffer:
+        fig.savefig(buffer, format="png", bbox_inches="tight")
+        display(Image(data=buffer.getvalue()))
+    plt.close(fig)
 
 
 def plot_zprojection(input_folder, rt_references, titles, datatype):

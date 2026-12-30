@@ -7,17 +7,17 @@
 
 *pyHiM* implements the analysis of multiplexed DNA-FISH data, as described in our [Hi-M paper](https://www.nature.com/articles/s41596-019-0269-9).
 
-*pyHiM* has been published and is available as open-source here: [pyHiM paper](https://link.springer.com/article/10.1186/s13059-024-03178-x)
+pyHiM has been published and is available as open-source here: [pyHiM paper](https://link.springer.com/article/10.1186/s13059-024-03178-x)
 
 ## Documentation
 
-Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/latest/) and [tutorials](https://pyhim.readthedocs.io/en/latest/getting_started/tutorials.html) illustrating the main steps of pyHiM analysis pipeline.
+Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/stable/) and [tutorials](https://pyhim.readthedocs.io/en/stable/getting_started/tutorials.html) illustrating the main steps of pyHiM analysis pipeline.
 
-To install, please follow the instructions [here](https://pyhim.readthedocs.io/en/latest/getting_started/quick_install.html).
+To install, please follow the instructions [here](https://pyhim.readthedocs.io/en/stable/getting_started/quick_install.html).
 
-After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/latest/user_guide/pyhim_presentation.html) on how to use it.
+After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/stable/user_guide/pyhim_presentation.html) on how to use it.
 
-If you are a developer, follow instructions [here](https://pyhim.readthedocs.io/en/latest/contributor/dev_env.html).
+If you are a developer, follow instructions [here](https://pyhim.readthedocs.io/en/stable/contributor/dev_env.html).
 
 ## Publications
 
@@ -49,4 +49,3 @@ Packages used by *pyHiM* are licensed under the revised 3-clause BSD style licen
 Check COPYRIGHT.txt for a list of authors and the git history for their individual contributions.
 
 *pyHiM* is a software package developed by the [Nollmann Lab](http://www.nollmannlab.org) at the [Center of Structural Biology](http://www.cbs.cnrs.fr), a department of the [CNRS](http://www.cnrs.fr) and the [INSERM](http://www.inserm.fr).
-

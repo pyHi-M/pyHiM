@@ -6,6 +6,9 @@ Check the non regression of Mask2D feature"""
 import os
 import shutil
 import tempfile
+from pathlib import Path
+
+import numpy as np
 
 from core.data_manager import extract_files
 
@@ -44,7 +47,19 @@ def template_test_mask_2d(mode: str):
         out_file = os.path.join(reference_outputs, filename)
         assert os.path.exists(out_file)
         if extension == "npy":
-            assert compare_npy_files(tmp_file, out_file)
+            if mode in ("inhomogeneous_only", "inhomogeneous_tesselation"):
+                # The external reference uses Photutils 1.1 segmentation.
+                reference = (
+                    Path(__file__).parent
+                    / "fixtures"
+                    / "mask_2d"
+                    / mode
+                    / f"{short_filename}.npz"
+                )
+                with np.load(reference) as expected:
+                    np.testing.assert_array_equal(np.load(tmp_file), expected["mask"])
+            else:
+                assert compare_npy_files(tmp_file, out_file)
         elif extension == "png":
             assert image_pixel_differences(tmp_file, out_file)
         elif extension == "json":

@@ -13,10 +13,10 @@ import glob
 import os
 
 from tqdm import trange
+from traceratops.core.localization_table import LocalizationTable
 
 from core.parameters import MatrixParams
 from core.pyhim_logging import print_log, print_session_name, write_string_to_file
-from imageProcessing.localization_table import LocalizationTable
 from imageProcessing.makeProjections import Feature
 
 
@@ -50,7 +50,7 @@ class FilterLocalizations:
 
         Returns
         -------
-        keep : Boolean
+        keep : bool
             True if the test is passed.
 
         """
@@ -62,12 +62,12 @@ class FilterLocalizations:
 
         Parameters
         ----------
-        barcode_map_roi : TYPE
+        barcode_map_roi : astropy.table.Table
             DESCRIPTION.
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -121,7 +121,7 @@ class FilterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "filter_localizations"
@@ -155,8 +155,10 @@ class FilterLocalizations:
             + os.sep
             + seg_params.outputFile
         )
-        files = list(glob.glob(data_file_base_2d + "_*barcode.dat"))
-        files += list(glob.glob(data_file_base_3d + "_*barcode.dat"))
+        #        files = list(glob.glob(data_file_base_2d + "_*barcode.ecsv"))
+        #        files += list(glob.glob(data_file_base_3d + "_*barcode.ecsv"))
+        files = list(glob.glob(data_file_base_2d + "_2D_barcode.ecsv"))
+        files += list(glob.glob(data_file_base_3d + "_3D_barcode.ecsv"))
         if files:
             for file in files:
                 self.ndims = 3 if "3D" in os.path.basename(file) else 2
@@ -216,7 +218,7 @@ class FilterLocalizations:
 
 
 def get_file_table_new_name(file):
-    existing_versions = glob.glob(file.split(".")[0] + "_version_*.dat")
+    existing_versions = glob.glob(os.path.splitext(file)[0] + "_version_*.ecsv")
 
     if len(existing_versions) < 1:
         new_version = 0
@@ -226,4 +228,4 @@ def get_file_table_new_name(file):
         ]
 
         new_version = max(version_numbers) + 1 if version_numbers else 0
-    return file.split(".dat")[0] + "_version_" + str(new_version) + ".dat"
+    return os.path.splitext(file)[0] + "_version_" + str(new_version) + ".ecsv"

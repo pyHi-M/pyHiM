@@ -27,7 +27,7 @@ from core.data_manager import create_folder
 from core.parameters import AcquisitionParams, SegmentationParams, load_alignment_dict
 from core.pyhim_logging import print_log, print_session_name, write_string_to_file
 from core.saving import plot_raw_images_and_labels
-from imageProcessing.alignImages import apply_xy_shift_3d_images
+from imageProcessing.alignImages import apply_shift_3d_images
 from imageProcessing.makeProjections import reinterpolate_z
 from imageProcessing.segmentMasks import _segment_3d_masks
 
@@ -49,8 +49,9 @@ class Mask3D:
         self.dict_shifts_available = None
         self.filenames_to_process_list = []
         self.inner_parallel_loop = None
+        self.single_file_to_process = None
 
-    def _segment_3d_volumes(self, image_3d, seg_params: SegmentationParams):
+    def _segment_3d_volumes(self, image_3d, seg_params: SegmentationParams, label: str):
         if seg_params.stardist_basename is not None and os.path.exists(
             seg_params.stardist_basename
         ):
@@ -62,12 +63,18 @@ class Mask3D:
                 "stardist_models",
             )
 
+        default_model_name = (
+            "DAPI_3D_stardist_17032021_deconvolved"
+            if "dapi" in label.lower()
+            else "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
+        )
+
         if seg_params.stardist_network3D is not None and os.path.exists(
             os.path.join(base_dir, seg_params.stardist_network3D)
         ):
             model_name = seg_params.stardist_network3D
         else:
-            model_name = "DAPI_3D_stardist_17032021_deconvolved"
+            model_name = default_model_name
         binary, segmented_image_3d = _segment_3d_masks(
             image_3d,
             axis_norm=(0, 1, 2),
@@ -113,13 +120,22 @@ class Mask3D:
         if label in self.dict_shifts[f"ROI:{roi_name}"]:
             output_extension = {"2D": "_Masks", "3D": "_3Dmasks"}
             shift = self.dict_shifts[f"ROI:{roi_name}"][label]
-            print_log("> Applying existing XY shift...")
+            print_log("> Applying existing shift...")
             # applies XY shift to 3D stack
             if label != reference_fiducial:
-                print_log(f"$ Applies shift = [{shift[0]:.2f} ,{shift[1]:.2f}]")
-                image_3d = apply_xy_shift_3d_images(
-                    image_3d, shift, parallel_execution=self.inner_parallel_loop
-                )
+                shift_arr = np.asarray(shift)
+                if shift_arr.size >= 3:
+                    shift_arr[0] = shift_arr[0] / acq_params.zBinning
+                    print_log(
+                        f"$ Applies shift (z,x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}, {shift_arr[2]:.2f}]"
+                    )
+                else:
+                    print_log(
+                        f"$ Applies shift (x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}]"
+                    )
+                # Convert back to original format after modification
+                shift = shift_arr.tolist()  # or tuple(shift_arr)
+                image_3d = apply_shift_3d_images(image_3d, shift)
             else:
                 print_log("$ Running reference fiducial cycle: no shift applied!")
         else:
@@ -129,7 +145,7 @@ class Mask3D:
             }
 
         # segments 3D volumes
-        _, segmented_image_3d = self._segment_3d_volumes(image_3d, seg_params)
+        _, segmented_image_3d = self._segment_3d_volumes(image_3d, seg_params, label)
 
         number_masks = np.max(segmented_image_3d)
         print_log(f"$ Number of masks detected: {number_masks}")
@@ -224,7 +240,7 @@ class Mask3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -256,6 +272,17 @@ class Mask3D:
                 in self.current_param.decode_file_parts(os.path.basename(x))["cycle"]
             )
         ]
+        if self.single_file_to_process:
+            self.filenames_to_process_list = [
+                x
+                for x in self.filenames_to_process_list
+                if os.path.basename(x) == os.path.basename(self.single_file_to_process)
+            ]
+            if not self.filenames_to_process_list:
+                raise SystemExit(
+                    f"Requested file '{self.single_file_to_process}' was not found"
+                    f" among the files to process in ROI [{roi_name}]."
+                )
         n_files_to_process = len(self.filenames_to_process_list)
         print_log(f"$ Found {n_files_to_process} files in ROI [{roi_name}]")
         print_log(
@@ -304,18 +331,21 @@ class Mask3D:
         seg_params,
         acq_params,
         reference_fiducial,
+        single_file_to_process=None,
     ):
         """
         segments 3D masks in root_folder
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "mask_3d"
 
         # processes folders and files
+
+        self.single_file_to_process = single_file_to_process
 
         print_session_name(session_name)
         write_string_to_file(
@@ -357,17 +387,9 @@ class Mask3D:
             + os.sep
             + "data"
             + os.sep
-            + "*_unregistered.npy"
+            + "*_3Dmasks_unregistered.npy"
         )
-        files_folder += glob.glob(
-            data_path
-            + os.sep
-            + "mask_2d"
-            + os.sep
-            + "data"
-            + os.sep
-            + "*_unregistered.npy"
-        )
+
         # loads dicShifts with shifts for all rois and all labels
         self.dict_shifts, self.dict_shifts_available = load_alignment_dict(
             dict_shifts_path
@@ -378,7 +400,9 @@ class Mask3D:
             x for x in files_folder if (label in os.path.basename(x).split("_")[2])
         ]
         n_files_to_process = len(self.filenames_to_process_list)
-        print_log(f"$ Found {n_files_to_process} files in ROI [{roi_name}]")
+        print_log(
+            f"$ Found {n_files_to_process} files in ROI [{roi_name}], {self.filenames_to_process_list[0]}"
+        )
 
         self.inner_parallel_loop = True
         # processes files in this ROI
@@ -393,6 +417,7 @@ class Mask3D:
                 roi_name,
                 acq_params,
                 reference_fiducial,
+                label,
             )
 
     def shift_mask_file(
@@ -403,24 +428,12 @@ class Mask3D:
         roi_name,
         acq_params,
         reference_fiducial,
+        label,
     ):
-        if "_3Dmasks_unregistered" in filename_to_process:
-            original_filename = (
-                filename_to_process.split("_3Dmasks_unregistered")[0] + ".tif"
-            )
-            dim = 3
-        else:
-            original_filename = (
-                filename_to_process.split("_Masks_unregistered")[0] + ".tif"
-            )
-            dim = 2
-        bn = os.path.basename(original_filename)
-        print(bn)
-        dc = self.current_param.decode_file_parts(bn)
-        print(dc)
-        label = str(dc["cycle"])
 
-        # load  and preprocesses 3D fiducial file
+        dim = 3
+
+        # load 3D mask file
         print_log(f"\n\n>>>Processing roi:[{roi_name}] cycle:[{label}] dim:[{dim}]<<<")
         print_log(f"$ File:{os.path.basename(filename_to_process)}")
         image_3d = np.load(filename_to_process)
@@ -430,7 +443,7 @@ class Mask3D:
         # uses existing shift calculated by align_images
         try:
             shift = self.dict_shifts[f"ROI:{roi_name}"][label]
-            print_log("> Applying existing XY shift...")
+            print_log("> Applying existing shift...")
             # Round shift value because we align a mask file
             shift = [round(value) for value in shift]
         except KeyError:
@@ -448,10 +461,17 @@ class Mask3D:
 
         # applies XY shift to 3D stack
         if label != reference_fiducial:
-            print_log(f"$ Applies shift = [{shift[0]:.2f} ,{shift[1]:.2f}]")
-            image_3d_aligned = apply_xy_shift_3d_images(
-                image_3d, shift, parallel_execution=self.inner_parallel_loop
-            )
+
+            shift_arr = np.asarray(shift)
+            if shift_arr.size >= 3:
+                print_log(
+                    f"$ Applies shift (z,x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}, {shift_arr[2]:.2f}]"
+                )
+            else:
+                print_log(
+                    f"$ Applies shift (x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}]"
+                )
+            image_3d_aligned = apply_shift_3d_images(image_3d, shift)
         else:
             print_log("$ Running reference fiducial cycle: no shift applied!")
             shift = np.array([0, 0])
@@ -460,74 +480,28 @@ class Mask3D:
         number_masks = np.max(image_3d_aligned)
 
         if number_masks > 0:
-            output_extension = {"2D": "_Masks", "3D": "_3Dmasks"}
-            npy_labeled_image_base_2d = (
-                data_path
-                + os.sep
-                + seg_params.mask_2d_folder
-                + os.sep
-                + "data"
-                + os.sep
-            )
-            npy_labeled_image_filename_2d = (
-                npy_labeled_image_base_2d
-                + os.path.basename(original_filename).split(".")[0]
-                + output_extension["2D"]
-                + ".npy"
-            )
-            npy_labeled_image_base_3d = (
+
+            original_filename_root = os.path.basename(filename_to_process).split(
+                "_3Dmasks_unregistered.npy"
+            )[0]
+
+            npy_labeled_image_shifted = (
                 data_path
                 + os.sep
                 + seg_params.mask_3d_folder
                 + os.sep
                 + "data"
                 + os.sep
-                + os.path.basename(original_filename)
-            )
-            npy_labeled_image_filename_3d = (
-                npy_labeled_image_base_3d.split(".")[0]
-                + output_extension["3D"]
+                + original_filename_root
+                + "_3Dmasks"
                 + ".npy"
             )
-            print_log("> Saving output labeled images:")
-            if dim == 2:
-                print_log(f"\t2D:{npy_labeled_image_filename_2d}")
-                # saves 2D image
-                create_folder(npy_labeled_image_base_2d)
-                np.save(npy_labeled_image_filename_2d, image_3d_aligned)
-            else:
-                print_log(f"\t3D:{npy_labeled_image_filename_3d}")
-                # saves 3D image
-                np.save(npy_labeled_image_filename_3d, image_3d_aligned)
 
-                # represents image in 3D with localizations
-                print_log("> plotting outputs...")
+            print_log(f"> Saving output labeled image: {npy_labeled_image_shifted}")
 
-                # figures = []
-                # figures.append(
-                #     [
-                fig = plot_image_3d(image_3d_aligned, image_3d_aligned)
-                end_file = output_extension["3D"] + ".png"
-                #     ]
-                # )
-
-                # saves figures
-                # output_filenames = [
-                output_filename = (
-                    data_path
-                    + os.sep
-                    + seg_params.mask_3d_folder
-                    + os.sep
-                    + os.path.basename(original_filename)
-                    + end_file
-                )
-                #     + x[1]
-                #     for x in figures
-                # ]
-
-                # for fig, file in zip(figures, output_filenames):
-                # fig[0].savefig(file)
-                fig.savefig(output_filename)
+            np.save(npy_labeled_image_shifted, image_3d_aligned)
+        else:
+            print_log(f"> Warning, no masks detected in: {filename_to_process}")
 
         del image_3d_aligned, image_3d
 
@@ -543,14 +517,14 @@ def plot_image_3d(image_3d, masks):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         image in 3D.
     localizations : list
         list of localizations to overlay onto 3D image. The default is None.
 
     Returns
     -------
-    figure handle
+    matplotlib.figure.Figure
 
     """
 
@@ -562,16 +536,16 @@ def relabel_masks(labeled_img, connectivity=3, distance=3):
     Corrects a labeled mask image by applying watershed segmentation to separate fused masks
     and relabeling connected components to ensure consistency.
 
-    Parameters:
-    -----------
-    labeled_img : ndarray
+    Parameters
+    ----------
+    labeled_img : numpy.ndarray
         The input labeled image where each object has a unique label.
     connectivity : int, optional
         The connectivity for defining connected components (1=4-connectivity, 2=8-connectivity).
 
-    Returns:
-    --------
-    corrected_labels : ndarray
+    Returns
+    -------
+    corrected_labels : numpy.ndarray
         The relabeled mask image where touching masks are separated.
     """
     # Count original labels

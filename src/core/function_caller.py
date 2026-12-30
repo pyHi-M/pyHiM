@@ -7,6 +7,8 @@ Module for high level function calling
 
 import os
 
+from traceratops.core.build_matrix import BuildMatrix
+
 from core.dask_cluster import DaskCluster
 from core.parameters import (
     AcquisitionParams,
@@ -30,12 +32,13 @@ from imageProcessing.register_local import RegisterLocal
 from imageProcessing.segmentMasks import segment_masks
 from imageProcessing.segmentMasks3D import Mask3D
 from imageProcessing.segmentSources3D import Localize3D
-from matrixOperations.build_matrix import BuildMatrix, BuildMatrixTempo
+from matrixOperations.build_matrix_tempo import BuildMatrixTempo
 from matrixOperations.build_traces import BuildTraces, BuildTracesTempo
 from matrixOperations.filter_localizations import (
     FilterLocalizations,
     FilterLocalizationsTempo,
 )
+from matrixOperations.merge_inputs import MergeInputs
 from matrixOperations.register_localizations import (
     RegisterLocalizations,
     RegisterLocalizationsTempo,
@@ -45,7 +48,7 @@ from matrixOperations.register_localizations import (
 class Pipeline:
     """Class for high level function calling"""
 
-    def __init__(self, data_m, cmd_list, is_parallel, logger):
+    def __init__(self, data_m, cmd_list, is_parallel, logger, input_file=None):
         self.m_data_m = data_m
         self.cmds = self.interpret_cmd_list(cmd_list)
         self.set_params_from_cmds()
@@ -53,6 +56,7 @@ class Pipeline:
         self.m_logger = logger
         self.m_dask = None
         self.features = []
+        self.input_file = input_file
         self.init_features()
 
     def interpret_cmd_list(self, cmd_list):
@@ -139,6 +143,15 @@ class Pipeline:
             ]:
                 cmds.append("register_localizations")
             elif cmd.lower() in [
+                "merge_inputs",
+                "mergeinputs",
+                "merge_traces_inputs",
+                "mergetracesinputs",
+                "merge_traces",
+                "mergetraces",
+            ]:
+                cmds.append("merge_inputs")
+            elif cmd.lower() in [
                 "build_traces",
                 "build_trace",
                 "buildtrace",
@@ -184,6 +197,7 @@ class Pipeline:
             "mask_3d",
             "shift_mask",
             "localize_3d",
+            "merge_inputs",
         }.intersection(set(self.cmds)):
             self.labelled_sections["barcode"].append("registration")
             self.labelled_sections["fiducial"].append("registration")
@@ -199,6 +213,7 @@ class Pipeline:
             "localize_3d",
             "filter_localizations",
             "register_localizations",
+            "merge_inputs",
             "build_traces",
         }.intersection(set(self.cmds)):
             self.labelled_sections["barcode"].append("segmentation")
@@ -235,7 +250,14 @@ class Pipeline:
             self._init_labelled_feature(Project, "projection")
             ordered_routines.append("project")
         if "register_global" in self.cmds:
-            self._init_labelled_feature(RegisterGlobal, "registration")
+            labelled_feature = {}
+            for label in self.m_data_m.get_processable_labels():
+                if "registration" in self.labelled_sections[label]:
+                    params = self.m_data_m.labelled_params[label]
+                    labelled_feature[label] = RegisterGlobal(
+                        params.registration, params.projection
+                    )
+            self.features.append(labelled_feature)
             self._init_labelled_feature(ApplyRegisterGlobal, "registration")
             ordered_routines.append("register_global")
         if "register_local" in self.cmds:
@@ -253,6 +275,8 @@ class Pipeline:
         if "localize_3d" in self.cmds:
             self._init_labelled_feature(localize_3d.Localize3D, "segmentation")
             ordered_routines.append("localize_3d")
+        if "merge_inputs" in self.cmds:
+            ordered_routines.append("merge_inputs")
         if "filter_localizations" in self.cmds:
             self._init_labelled_feature(FilterLocalizationsTempo, "matrix")
             ordered_routines.append("filter_localizations")
@@ -296,6 +320,7 @@ class Pipeline:
         dict_shifts_path,
         roi_name,
         z_binning,
+        single_file_to_process=None,
     ):
         if label == "fiducial" and registration_params.localAlignment == "block3D":
             print_log(f"> Making 3D image registrations label: {label}")
@@ -303,7 +328,12 @@ class Pipeline:
                 current_param, registration_params, parallel=self.parallel
             )
             local_shifts_path = _drift_3d.align_fiducials_3d(
-                data_path, registration_params, dict_shifts_path, roi_name, z_binning
+                data_path,
+                registration_params,
+                dict_shifts_path,
+                roi_name,
+                z_binning,
+                single_file_to_process=single_file_to_process,
             )
             self.m_data_m.local_shifts_path = local_shifts_path
 
@@ -350,6 +380,7 @@ class Pipeline:
         dict_shifts_path,
         acq_params: AcquisitionParams,
         reg_params: RegistrationParams,
+        single_file_to_process=None,
     ):
         if (label in ("DAPI", "mask")) and "3D" in current_param.param_dict[
             "segmentedObjects"
@@ -368,6 +399,7 @@ class Pipeline:
                 segmentation_params,
                 acq_params,
                 reg_params.referenceFiducial,
+                single_file_to_process=single_file_to_process,
             )
 
     def shift_mask(
@@ -428,7 +460,10 @@ class Pipeline:
                 parallel=self.parallel,
             )
             _segment_sources_3d.segment_sources_3d(
-                data_path, dict_shifts_path, segmentation_params
+                data_path,
+                dict_shifts_path,
+                segmentation_params,
+                single_file_to_process=self.input_file,
             )
 
     def run(self):  # sourcery skip: remove-pass-body
@@ -498,7 +533,8 @@ def run_pattern(feat, f2p, reference_file, m_data_m):
     f2p : TifFile
         A file object with a `load` method.
         TODO: create a mother class `File` for TifFile to be generic with other type of data files
-    m_data_m : Allow to save outputs
+    m_data_m : core.data_manager.DataManager
+        Saves the pipeline outputs.
     """
     data = f2p.load()
 
@@ -577,6 +613,21 @@ def register_localizations(
         )
 
 
+def merge_inputs(
+    current_param,
+    label,
+    data_path,
+    segmentation_params: SegmentationParams,
+    reg_params: RegistrationParams,
+):
+    """Merge localization and registration tables prior to trace building."""
+
+    if label == "barcode":
+        merger = MergeInputs(current_param)
+        return merger.merge_all(data_path, segmentation_params, reg_params)
+    return None
+
+
 def build_traces(
     current_param,
     label,
@@ -595,7 +646,7 @@ def build_traces(
         Only 'barcode' are accepted
     """
     if label == "barcode":
-        build_traces_instance = BuildTraces(current_param, acq_params)
+        build_traces_instance = BuildTraces(current_param, acq_params, matrix_params)
         build_traces_instance.run(
             data_path, segmentation_params, matrix_params, acq_params
         )
@@ -614,7 +665,12 @@ def build_matrix(
         Only 'barcode' are accepted
     """
     if label == "barcode":
-        build_matrix_instance = BuildMatrix(current_param, acq_params)
+        acq_params_dict = {
+            "zBinning": acq_params.zBinning,
+            "pixelSizeXY": acq_params.pixelSizeXY,
+            "pixelSizeZ": acq_params.pixelSizeZ,
+        }
+        build_matrix_instance = BuildMatrix(current_param, acq_params_dict)
         build_matrix_instance.run(data_path, matrix_params)
 
 

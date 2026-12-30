@@ -9,9 +9,9 @@ make links of files in a directory to a second directory
 
 In the command line, run as
 
-Example:
+Example::
 
-$ lndir.py "/home/marcnol/Repositories/pyHiM/*py" ~/Downloads/test
+    $ lndir.py "/home/marcnol/Repositories/pyHiM/*py" ~/Downloads/test
 
 Make sure that the first argument has quotation marks if you use wildcards!
 

@@ -14,7 +14,7 @@ pyhim -C register_global
 |Name shape|Quantity|Mandatory|Description|
 |---|---|---|---|
 |parameters.json|1|Yes|Parameter file.|
-|register_global.ecsv|1|Yes|XY alignment resulting from the XY alignment produced while running `register_global`.|
+|`register_global/data/shifts.json`|1|Yes|Global shift dictionary. This step uses its XY components.|
 
 ## Outputs
 |Name shape|Quantity|Description|

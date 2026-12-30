@@ -29,13 +29,17 @@ import glob
 import os
 import uuid
 from datetime import datetime
+from typing import Optional
 
 import numpy as np
-from apifish.detection.spot_modeling import fit_subpixel
-from apifish.stack import projection
+from apifish.identification.spot_modeling import fit_subpixel
+from apifish.image import projection
 from astropy.table import Table, vstack
+from scipy.stats import skew
 from skimage import exposure, io
-from skimage.measure import regionprops
+from skimage.filters import threshold_otsu
+from skimage.measure import label, regionprops
+from traceratops.core.localization_table import create_output_table
 
 from core.dask_cluster import try_get_client
 from core.parameters import (
@@ -52,6 +56,7 @@ from imageProcessing.alignImages import apply_xy_shift_3d_images
 from imageProcessing.imageProcessing import image_adjust, preprocess_3d_image
 from imageProcessing.makeProjections import reinterpolate_z
 from imageProcessing.segmentMasks import (
+    _deblend_3d_segmentation_advanced,
     _segment_3d_volumes_by_thresholding,
     _segment_3d_volumes_stardist,
 )
@@ -83,6 +88,7 @@ class Localize3D:
         self.filenames_to_process_list = []
         self.inner_parallel_loop = None
         self.output_filename = None
+        self.single_file_to_process = None
 
         # parameters from parameters.json
         self.p["referenceBarcode"] = reg_params.referenceFiducial
@@ -121,12 +127,8 @@ class Localize3D:
                 os.pardir,
                 "stardist_models",
             )
-        if seg_params.stardist_network3D is not None and os.path.exists(
-            os.path.join(base_dir, seg_params.stardist_network3D)
-        ):
-            model_name = seg_params.stardist_network3D
-        else:
-            model_name = "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
+
+        model_name = self._select_stardist_model(None, seg_params, base_dir)
         self.p["stardist_basename"] = base_dir
         self.p["stardist_network"] = model_name
         # parameters used for 3D gaussian fitting
@@ -143,20 +145,41 @@ class Localize3D:
         # sets the number of planes around the center of the image used to represent localizations in XZ and ZY
         self.p["windowDisplay"] = 10
 
+    def _select_stardist_model(
+        self, label: Optional[str], seg_params: SegmentationParams, base_dir: str
+    ) -> str:
+        """Return the appropriate Stardist model name based on the label.
+
+        If a custom network is configured and present on disk it is used.
+        Otherwise, fall back to label-specific defaults.
+        """
+
+        if seg_params.stardist_network3D is not None:
+            candidate_path = os.path.join(base_dir, seg_params.stardist_network3D)
+            if os.path.exists(candidate_path):
+                return seg_params.stardist_network3D
+
+        if label == "DAPI":
+            return "DAPI_3D_stardist_17032021_deconvolved"
+        if label == "mask":
+            return "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
+
+        return "PSF_3D_stardist_20210618_simu_deconvolved_thresh_0_01"
+
     def plot_image_3d(self, image_3d, localizations=None, masks=None, normalize_b=None):
         """
         makes list with XY, XZ and ZY projections and sends for plotting
 
         Parameters
         ----------
-        image_3d : numpy array
+        image_3d : numpy.ndarray
             image in 3D.
         localizations : list
             list of localizations to overlay onto 3D image. The default is None.
 
         Returns
         -------
-        figure handle
+        matplotlib.figure.Figure
 
         """
         window = self.p["windowDisplay"]
@@ -172,13 +195,13 @@ class Localize3D:
         p = self.p
 
         if p["3Dmethod"] == "stardist":
-            binary, segmented_image_3d = _segment_3d_volumes_stardist(
+            binary = _segment_3d_volumes_stardist(
                 image_3d_aligned,
-                deblend_3d=True,
                 axis_norm=(0, 1, 2),
                 model_dir=p["stardist_basename"],
                 model_name=p["stardist_network"],
             )
+            segmented_image_3d = binary
         else:
             binary, segmented_image_3d = _segment_3d_volumes_by_thresholding(
                 image_3d_aligned,
@@ -207,6 +230,10 @@ class Localize3D:
             ]
         )
 
+        self.p["stardist_network"] = self._select_stardist_model(
+            label, seg_params, self.p["stardist_basename"]
+        )
+
         # creates Table that will hold results
         output_table = create_output_table()
 
@@ -225,14 +252,14 @@ class Localize3D:
             _, z_range, _ = projection.reinterpolate_focal_plane(
                 image_3d_0, block_size_xy=p["blockSizeXY"], window=p["zWindow"]
             )
-            z_offset = z_range[1][0]
+            z_correction = z_range[1][0]
             image_3d = image_3d_0[z_range[1], :, :].copy()
             print_log(
                 f"$ Focal plane found: {z_range[0]}, z_range = {z_range[1]}, image_size = {image_3d.shape}"
             )
         else:
             image_3d = image_3d_0.copy()
-            z_offset = 0
+            z_correction = 0
             print_log(f"$ z_range used = 0-{image_3d.shape[0]}")
 
         # preprocesses image by background subtraction and level normalization
@@ -244,13 +271,13 @@ class Localize3D:
                 parallel_execution=self.inner_parallel_loop,
             )
 
-        # drifts 3D stack in XY
+        # drifts 3D stack in XY or XYZ
         shift = None
         if self.dict_shifts_available and label != p["referenceBarcode"]:
             # uses existing shift calculated by align_images
             try:
                 shift = self.dict_shifts[f"ROI:{roi}"][label]
-                print_log("> Applying existing XY shift...")
+                print_log("> Applying existing shift...")
             except KeyError:
                 shift = None
 
@@ -260,9 +287,23 @@ class Localize3D:
                     parameters for this ROI: ROI:{self.roi}, label: {label}"
             )
 
-        # applies XY shift to 3D stack
+        # applies XY or XYZ shift to 3D stack
         if label != p["referenceBarcode"]:
-            print_log(f"$ Applies shift = [{shift[0]:.2f} ,{shift[1]:.2f}]")
+
+            shift_arr = np.asarray(shift)
+            if shift_arr.size >= 3:
+                shift_arr[0] = shift_arr[0] / p["zBinning"]
+                print_log(
+                    f"$ Applies shift (z,x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}, {shift_arr[2]:.2f}]"
+                )
+            else:
+                print_log(
+                    f"$ Applies shift (x,y) = [{shift_arr[0]:.2f}, {shift_arr[1]:.2f}]"
+                )
+
+            # Convert back to original format after modification
+            shift = shift_arr.tolist()  # or tuple(shift_arr)
+
             image_3d_aligned = apply_xy_shift_3d_images(
                 image_3d, shift, parallel_execution=self.inner_parallel_loop
             )
@@ -270,10 +311,15 @@ class Localize3D:
             print_log("$ Running reference fiducial cycle: no shift applied!")
             shift = np.array([0.0, 0.0])
             image_3d_aligned = image_3d
+
         # segments 3D volumes
         _, segmented_image_3d = self._segment_3d_volumes(image_3d_aligned)
 
+        # deblend 3D volumes
+        segmented_image_3d = _deblend_3d_segmentation_advanced(segmented_image_3d)
+
         # gets centroids and converts to spot int64 NPY array
+        """
         (
             spots,
             sharpness,
@@ -290,8 +336,24 @@ class Localize3D:
             threshold=p["threshold_over_std"],
             n_tolerance=p["brightest"],
         )
+        """
 
-        number_sources = len(peak)
+        (
+            spots,
+            snr_list,
+            spot_pixel_percentage,
+            mean_intensity_list,
+            skew_list,
+            patch_size,
+            object_class,
+            flux_list,
+            roundness_list,
+        ) = get_mask_properties_advanced(
+            segmented_image_3d,
+            image_3d_aligned,
+        )
+
+        number_sources = len(mean_intensity_list)
         print_log(
             f"$ Number of sources detected by image segmentation: {number_sources}"
         )
@@ -305,10 +367,8 @@ class Localize3D:
             )  # removes negative intensity levels
 
             # calls bigfish to get 3D sub-pixel coordinates based on 3D gaussian fitting
-            # compatibility with latest version of bigfish. To be removed if stable.
-            # TODO: Is it stable ? I think we can remove it.
             try:
-                # version 0.4 commit fa0df4f
+                # version 0.4
                 spots_subpixel = fit_subpixel(
                     image_3d_aligned,
                     spots,
@@ -331,6 +391,7 @@ class Localize3D:
                 )  # spot radius
 
             print_log(" > Updating table and saving results")
+
             # updates table
             for i in range(spots_subpixel.shape[0]):
                 z, x, y = spots_subpixel[i, :]
@@ -340,17 +401,17 @@ class Localize3D:
                     0,
                     int(label.split("RT")[1]),
                     i,
-                    z + z_offset,
+                    z + z_correction,
                     y,
                     x,
-                    sharpness[i],
-                    roundness1[i],
-                    roundness2[i],
-                    npix[i],
-                    sky[i],
-                    peak[i],
-                    flux[i],
-                    mag[i],
+                    snr_list[i],
+                    spot_pixel_percentage[i],
+                    skew_list[i],
+                    patch_size[i],
+                    object_class[i],
+                    mean_intensity_list[i],
+                    flux_list[i],
+                    roundness_list[i],
                 ]
                 output_table.add_row(table_entry)
 
@@ -398,7 +459,7 @@ class Localize3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -433,6 +494,18 @@ class Localize3D:
             and "RT"
             in self.current_param.decode_file_parts(os.path.basename(x))["cycle"]
         ]
+
+        if self.single_file_to_process:
+            self.filenames_to_process_list = [
+                x
+                for x in self.filenames_to_process_list
+                if os.path.basename(x) == self.single_file_to_process
+            ]
+            if not self.filenames_to_process_list:
+                raise SystemExit(
+                    f"Requested file '{self.single_file_to_process}' was not found"
+                    f" among the files to process in ROI [{self.roi}]."
+                )
 
         n_files_to_process = len(self.filenames_to_process_list)
         print_log(f"$ Found {n_files_to_process} files in ROI [{self.roi}]")
@@ -498,14 +571,18 @@ class Localize3D:
         )
 
     def segment_sources_3d(
-        self, data_path, dict_shifts_path, params: SegmentationParams
+        self,
+        data_path,
+        dict_shifts_path,
+        params: SegmentationParams,
+        single_file_to_process: Optional[str] = None,
     ):
         """
         runs 3D fitting routine in root_folder
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "localize_3d"
@@ -520,6 +597,14 @@ class Localize3D:
         )
 
         # creates output folders and filenames
+        self.single_file_to_process = single_file_to_process
+        output_file_prefix = params.outputFile
+        if self.single_file_to_process:
+            base_name = os.path.splitext(os.path.basename(self.single_file_to_process))[
+                0
+            ]
+            output_file_prefix = f"{output_file_prefix}_{base_name}"
+
         self.output_filename = (
             data_path
             + os.sep
@@ -527,8 +612,8 @@ class Localize3D:
             + os.sep
             + "data"
             + os.sep
-            + params.outputFile
-            + "_3D_barcode.dat"
+            + output_file_prefix
+            + "_3D_barcode.ecsv"
         )
 
         print_log(f"> Processing Folder: {data_path}")
@@ -554,14 +639,14 @@ def get_mask_properties(
 
     Parameters
     ----------
-    segmented_image_3d : NPY 3D array
+    segmented_image_3d : numpy.ndarray
         labeled 3D image.
-    image_3d_aligned : NPY 3D array
+    image_3d_aligned : numpy.ndarray
         pre-processed 3D image.
 
     Returns
     -------
-    spots : NPY int64 array
+    spots : numpy.ndarray
         list of spots with the format: zyx
 
     """
@@ -571,12 +656,7 @@ def get_mask_properties(
 
     if len(properties) > 0:
         # selects n_tolerance brightest spots and keeps only these for further processing
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak0 = [x.max_intensity for x in properties]
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak0 = [x.intensity_max for x in properties]
+        peak0 = [region.intensity_max for region in properties]
 
         peak_list = peak0.copy()
         peak_list.sort()
@@ -590,41 +670,19 @@ def get_mask_properties(
         selection = list(np.nonzero(peak0 > highest_peak_value)[0])
 
         # attributes properties using the brightests spots selected
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak = [properties[x].max_intensity for x in selection]
-            centroids = [properties[x].weighted_centroid for x in selection]
-            sharpness = [
-                float(properties[x].filled_area / properties[x].bbox_area)
-                for x in selection
-            ]
-            roundness1 = [properties[x].equivalent_diameter for x in selection]
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak = [properties[x].intensity_max for x in selection]
-            centroids = [properties[x].centroid_weighted for x in selection]
-            sharpness = [
-                float(properties[x].area_filled / properties[x].area_bbox)
-                for x in selection
-            ]
-            roundness1 = [properties[x].equivalent_diameter_area for x in selection]
+        peak = [peak0[x] for x in selection]
+        centroids = [properties[x].centroid_weighted for x in selection]
+        sharpness = [
+            float(properties[x].area_filled / properties[x].area_bbox)
+            for x in selection
+        ]
+        roundness1 = [properties[x].equivalent_diameter_area for x in selection]
 
         roundness2 = [properties[x].extent for x in selection]
         npix = [properties[x].area for x in selection]
         sky = [0.0 for x in selection]
 
-        try:
-            # compatibility with scikit_image versions <= 0.18
-            peak = [properties[x].max_intensity for x in selection]
-            flux = [
-                100 * properties[x].max_intensity / threshold for x in selection
-            ]  # peak intensity over t$
-        except AttributeError:
-            # compatibility with scikit_image versions >=0.19
-            peak = [properties[x].intensity_max for x in selection]
-            flux = [
-                100 * properties[x].intensity_max / threshold for x in selection
-            ]  # peak intensity$
+        flux = [100 * value / threshold for value in peak]
 
         mag = [-2.5 * np.log10(x) for x in flux]  # -2.5 log10(flux)
 
@@ -655,43 +713,311 @@ def get_mask_properties(
         return [], [], [], [], [], [], [], [], []
 
 
-def create_output_table():
-    output = Table(
-        names=(
-            "Buid",
-            "ROI #",
-            "CellID #",
-            "Barcode #",
-            "id",
-            "zcentroid",
-            "xcentroid",
-            "ycentroid",
-            "sharpness",
-            "roundness1",
-            "roundness2",
-            "npix",
-            "sky",
-            "peak",
-            "flux",
-            "mag",
-        ),
-        dtype=(
-            "S2",
-            "int",
-            "int",
-            "int",
-            "int",
-            "f4",
-            "f4",
-            "f4",
-            "f4",
-            "f4",
-            "f4",
-            "int",
-            "f4",
-            "f4",
-            "f4",
-            "f4",
-        ),
+def _safe_region_axis_lengths(region):
+    """Return finite 3D region axis lengths, falling back for degenerate objects.
+
+    scikit-image derives axis lengths from inertia-tensor eigenvalues. Very
+    small, flat, or numerically degenerate 3D labels can produce a slightly
+    negative value inside the square-root used for ``axis_minor_length`` or
+    ``axis_major_length``, which raises ``ValueError: math domain error``.
+    Treat those labels as valid detections but mark their unavailable axis
+    length as 0 so downstream roundness/elongation metrics remain safe.
+    """
+
+    try:
+        minor_axis = region.axis_minor_length
+    except ValueError:
+        print_log(
+            f"$ Warning: could not compute minor axis length for label "
+            f"{region.label}; using 0. This usually indicates a degenerate "
+            "or very small 3D object."
+        )
+        minor_axis = 0
+
+    try:
+        major_axis = region.axis_major_length
+    except ValueError:
+        print_log(
+            f"$ Warning: could not compute major axis length for label "
+            f"{region.label}; using 0. This usually indicates a degenerate "
+            "or very small 3D object."
+        )
+        major_axis = 0
+
+    if not np.isfinite(minor_axis) or minor_axis < 0:
+        minor_axis = 0
+    if not np.isfinite(major_axis) or major_axis < 0:
+        major_axis = 0
+
+    return minor_axis, major_axis
+
+
+def get_mask_properties_advanced(segmented_image_3d, image_3d_aligned):
+    """
+    Extract shape and position features from 3D labeled objects.
+
+    Parameters
+    ----------
+    segmented_image_3d : numpy.ndarray
+        Labeled 3D segmentation.
+    image_3d_aligned : numpy.ndarray
+        Intensity image.
+
+    Returns
+    -------
+    astropy.table.Table
+        One row per object with centroid, bbox, area, and shape metrics.
+    """
+
+    properties = regionprops(segmented_image_3d, intensity_image=image_3d_aligned)
+
+    if len(properties) == 0:
+        return Table(
+            names=[
+                "z",
+                "y",
+                "x",
+                "z_min",
+                "y_min",
+                "x_min",
+                "z_max",
+                "y_max",
+                "x_max",
+                "area",
+                "minor_axis_length",
+                "major_axis_length",
+                "elongation",
+            ],
+            rows=[],
+        )
+
+    centroids = [region.centroid_weighted for region in properties]
+
+    bbox = [p.bbox for p in properties]
+    area = [p.area for p in properties]
+    minor_axis_length = []
+    major_axis_length = []
+
+    for prop in properties:
+        minor_axis, major_axis = _safe_region_axis_lengths(prop)
+        minor_axis_length.append(minor_axis)
+        major_axis_length.append(major_axis)
+
+    elongation = [
+        major_axis_length[i] / minor_axis_length[i] if minor_axis_length[i] > 0 else 0
+        for i in range(len(properties))
+    ]
+
+    mask_properties = Table(
+        {
+            "z": [c[0] for c in centroids],
+            "y": [c[1] for c in centroids],
+            "x": [c[2] for c in centroids],
+            "z_min": [b[0] for b in bbox],
+            "y_min": [b[1] for b in bbox],
+            "x_min": [b[2] for b in bbox],
+            "z_max": [b[3] for b in bbox],
+            "y_max": [b[4] for b in bbox],
+            "x_max": [b[5] for b in bbox],
+            "area": area,
+            "minor_axis_length": minor_axis_length,
+            "major_axis_length": major_axis_length,
+            "elongation": elongation,
+        }
     )
-    return output
+
+    return spot_quality_metrics(image_3d_aligned, mask_properties)
+
+
+def spot_quality_metrics(image_3d_aligned, mask_properties):
+    """
+    Compute intensity and quality metrics for each segmented spot.
+
+    Metrics include:
+    - SNR
+    - Mean spot intensity
+    - Spot pixel fraction
+    - Patch skewness
+    - Patch size
+    - Object classification (spot/background)
+
+    Parameters
+    ----------
+    image_3d_aligned : numpy.ndarray or str
+        3D image or path to numpy file.
+    mask_properties : astropy.table.Table or pandas.DataFrame
+        Spot properties (bbox, centroid).
+
+    Returns
+    -------
+    tuple
+            (spots,
+            snr_list,
+            spot_pixel_percentage,
+            mean_intensity_list,
+            skew_list,
+            patch_size,
+            type_object,
+            flux,
+            roundness)
+    """
+
+    mask_properties = mask_properties.to_pandas()
+
+    snr_list = []
+    spot_pixel_percentage = []
+    mean_intensity_list = []
+    object_count_list = []
+    skew_list = []
+    patch_size = []
+    xmin, xmax = [], []
+    ymin, ymax = [], []
+    zmin, zmax = [], []
+    roundness = []
+    spot_x, spot_y, spot_z = [], [], []
+    number_skipped_spots_window_size = 0
+    number_skipped_spots_centroid_nan = 0
+
+    xy_min_window_size = 5  # minimum size of the patch to compute metrics in xy
+    z_min_window_size = 5  # minimum size of the patch to compute metrics in z
+
+    if len(mask_properties) > 0:
+
+        for idx, row in mask_properties.iterrows():
+
+            # Extract the local 3D patch using the bounding box coordinates
+            y_min, y_max = round(row["y_min"]), round(row["y_max"])
+            x_min, x_max = round(row["x_min"]), round(row["x_max"])
+            z_min, z_max = round(row["z_min"]), round(row["z_max"])
+
+            # does not calculate metrices for patches that are too small in XY
+            window_size = np.array([(z_max - z_min), (y_max - y_min), (x_max - x_min)])
+
+            if (
+                np.any(window_size[1:] < xy_min_window_size)
+                or window_size[0] < z_min_window_size
+                or np.any(np.isnan([row["x"], row["y"], row["z"]]))
+            ):
+                print_log(
+                    f"$ Skipping spot at (z,y,x)=({row['z']:.2f},{row['y']:.2f},{row['x']:.2f}) "
+                    f"with window size (z,y,x)=({window_size[0]},{window_size[1]},{window_size[2]})"
+                )
+                number_skipped_spots_window_size += 1
+                continue
+
+            x_int = int(round(row["x"]))
+            y_int = int(round(row["y"]))
+            z_int = int(round(row["z"]))
+
+            if np.any(
+                [
+                    x_int < x_min,
+                    x_int >= x_max,
+                    y_int < y_min,
+                    y_int >= y_max,
+                    z_int < z_min,
+                    z_int >= z_max,
+                ]
+            ):
+                number_skipped_spots_centroid_nan += 1
+                continue
+
+            # If we reach this point, the spot is valid and we can compute its metrics
+
+            # Convert global coordinates into local patch coordinates
+            z_local = z_int - z_min
+            y_local = y_int - y_min
+            x_local = x_int - x_min
+
+            # will save the spots that passed the tests above only, the others are removed from the lists
+            xmin.append(x_min)
+            xmax.append(x_max)
+            ymin.append(y_min)
+            ymax.append(y_max)
+            zmin.append(z_min)
+            zmax.append(z_max)
+            spot_x.append(x_int)
+            spot_y.append(y_int)
+            spot_z.append(z_int)
+
+            roundness.append(row["elongation"])
+
+            patch = image_3d_aligned[z_min:z_max, y_min:y_max, x_min:x_max]
+            patch_size.append(round((patch.size)))
+
+            # Segment the patch using Otsu thresholding
+            threshold = threshold_otsu(patch)
+            mask_spot = patch > threshold
+
+            # Compute signal-to-noise (SNR) ratio using the local background
+            background = patch[patch <= threshold]
+
+            if background.size == 0 or np.std(background) == 0:
+                snr_list.append(np.nan)
+            else:
+                I_spot = image_3d_aligned[z_int, y_int, x_int]
+                snr = (I_spot - np.mean(background)) / np.std(background)
+                snr_list.append(snr)
+
+            # Identify connected components inside the segmented patch
+            labeled_mask = label(mask_spot)
+            regions = regionprops(labeled_mask)
+            object_count_list.append(len(regions))
+
+            # Check if the spot coordinates are within the bounds of the labeled mask
+            label_at_point = labeled_mask[z_local, y_local, x_local]
+
+            if label_at_point == 0:
+                spot_pixel_percentage.append(np.nan)
+                mean_intensity_list.append(np.nan)
+            else:
+                region = next(r for r in regions if r.label == label_at_point)
+
+                # Compute spot size and mean intensity
+                spot_pixel_percentage.append(region.area / patch.size * 100)
+
+                mean_intensity_list.append(
+                    round(np.mean(patch[labeled_mask == region.label]))
+                )
+
+            # Compute intensity distribution asymmetry
+            skew_list.append(skew(patch.ravel()))
+
+        print(
+            f"Number of skipped spots (window size): {number_skipped_spots_window_size}"
+        )
+        print(
+            f"Number of skipped spots (centroid NaN): {number_skipped_spots_centroid_nan}"
+        )
+
+        # Classify each patch as a spot or background
+        type_object = [1 if not np.isnan(v) else 0 for v in spot_pixel_percentage]
+
+        # assigns spot coordinates to a numpy array for downstream processing
+        spots = np.zeros((len(spot_z), 3), dtype=np.int64)
+        spots[:, 0] = np.array(spot_z).round().astype(int)
+        spots[:, 1] = np.array(spot_y).round().astype(int)
+        spots[:, 2] = np.array(spot_x).round().astype(int)
+
+        # spots = np.zeros((len(mask_properties), 3), dtype=np.int64)
+
+        # spots[:, 0] = mask_properties["z"].round().astype(int)
+        # spots[:, 1] = mask_properties["y"].round().astype(int)
+        # spots[:, 2] = mask_properties["x"].round().astype(int)
+
+        flux = snr_list
+
+        return (
+            spots,
+            snr_list,
+            spot_pixel_percentage,
+            mean_intensity_list,
+            skew_list,
+            patch_size,
+            type_object,
+            flux,
+            roundness,
+        )
+
+    else:
+        return [], [], [], [], [], [], [], [], []

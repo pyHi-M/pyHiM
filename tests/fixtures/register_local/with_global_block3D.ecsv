@@ -1,0 +1,50 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: reference file, datatype: string}
+# - {name: aligned file, datatype: string}
+# - {name: blockXY, datatype: int64}
+# - {name: 'ROI #', datatype: int64}
+# - {name: label, datatype: string}
+# - {name: block_i, datatype: int64}
+# - {name: block_j, datatype: int64}
+# - {name: shift_z, datatype: float32}
+# - {name: shift_x, datatype: float32}
+# - {name: shift_y, datatype: float32}
+# - {name: quality_xy, datatype: float32}
+# - {name: quality_zy, datatype: float32}
+# - {name: quality_zx, datatype: float32}
+# schema: astropy-2.0
+"reference file" "aligned file" blockXY "ROI #" label block_i block_j shift_z shift_x shift_y quality_xy quality_zy quality_zx
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 0 0 0.67 0.18 -0.11 0.74778426 0.8098162 0.80715805
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 0 1 0.65 0.1 -0.16 0.51773435 0.4553815 0.38959736
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 0 2 0.48 0.0 0.09 0.2519436 0.42156437 0.33477783
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 0 3 -2.98 -59.82 -9.7 0.6265233 0.6992165 0.66864866
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 1 0 1.01 -0.05 -0.24 0.6793811 0.6742113 0.56182617
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 1 1 0.1 0.19 -0.5 0.99226826 0.9757115 0.98032826
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 1 2 0.4 0.11 0.22 0.47574478 0.46242794 0.54345894
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 1 3 0.06 -0.91 -0.06 0.97999334 1.096062 0.98571056
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 2 0 1.07 -0.06 1.06 0.75997555 0.8904014 0.8657535
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 2 1 0.48 0.03 -0.09 0.73984814 0.83876765 0.8935516
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 2 2 2.92 -0.01 -30.47 1.3244635 1.2981896 0.87850153
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 2 3 0.36 -0.12 0.25 0.9956326 1.0616908 1.0319502
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 3 0 0.15 -0.07 0.19 0.7784284 0.86398333 0.7204534
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 3 1 0.28 -0.09 0.01 0.6617292 0.7298578 0.6562248
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 3 2 -7.89 -61.8 22.36 1.3192106 1.0371462 1.2629569
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_DAPI_005_ROI_converted_decon_ch01.tif 128 5 DAPI 3 3 -7.18 -8.01 -14.06 1.1178436 0.70474875 1.2809178
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 0 0 -0.01 0.52 -0.24 0.47896668 0.49188974 0.4421171
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 0 1 -0.04 0.03 0.09 0.21611848 0.21742101 0.17912865
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 0 2 -0.04 0.04 -0.15 0.16960682 0.19458735 0.18000051
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 0 3 -0.11 -0.12 0.25 0.32792905 0.3913779 0.3484551
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 1 0 -0.25 -0.02 0.09 0.4883324 0.43244886 0.4485645
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 1 1 -0.04 0.03 0.34 0.4733922 0.47285387 0.46127334
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 1 2 -0.01 0.0 0.05 0.25375122 0.30725408 0.25966376
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 1 3 0.05 -0.05 0.11 0.13475066 0.10156929 0.15139617
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 2 0 -0.46 0.01 -0.05 0.45473757 0.4013105 0.5284802
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 2 1 0.04 0.02 -0.17 0.36456367 0.4851676 0.26584396
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 2 2 -0.08 -0.01 -0.05 0.25710005 0.34437543 0.29284215
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 2 3 -0.09 0.01 -0.05 0.18553647 0.42841557 0.40454575
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 3 0 -0.03 -0.01 0.27 0.37859 0.37111545 0.32035732
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 3 1 -0.04 -0.06 -0.06 0.30186683 0.29571688 0.30055475
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 3 2 3.59 16.44 2.95 1.1645873 0.9294466 1.0587282
+scan_001_RT27_005_ROI_converted_decon_ch00.tif scan_001_RT26_005_ROI_converted_decon_ch00.tif 128 5 RT26 3 3 -0.24 0.94 2.32 0.7384458 0.84146976 0.4707964

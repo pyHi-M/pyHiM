@@ -133,6 +133,7 @@ class Parameters:
                 status="WARN",
             )
 
+        print_log(f'>>> label: {self.param_dict["acquisition"]["label"]} == mask')
         # selects DAPI files
         if self.param_dict["acquisition"]["label"] == "DAPI":
             self.files_to_process = [
@@ -165,13 +166,23 @@ class Parameters:
 
         # selects mask files
         elif self.param_dict["acquisition"]["label"] == "mask":
+            print_log(">>> entered mask selection")
+            # Accept any mask cycle, including numbered ones such as "mask1"
             self.files_to_process = [
                 file
                 for file in files_folder
-                if len([i for i in file.split("_") if "mask" in i]) > 0
+                if self.decode_file_parts(path.basename(file))["cycle"].startswith(
+                    "mask"
+                )
                 and self.decode_file_parts(path.basename(file))["channel"]
                 == channel_mask
             ]
+            for file in files_folder:
+                print_log(
+                    f'>>> file: {file}\n cycle: \
+                          {self.decode_file_parts(path.basename(file))["cycle"]}\n \
+                            channel: {self.decode_file_parts(path.basename(file))["channel"]}\n channel_mask: {channel_mask}'
+                )
 
         # selects fiducial files
         elif self.param_dict["acquisition"]["label"] == "fiducial":
@@ -220,12 +231,12 @@ class Parameters:
 
         Parameters
         ----------
-        file_name : string
+        file_name : str
             filename to decode
 
         Returns
         -------
-        Dict with file_parts.
+        dict
 
         """
         # decodes regular expressions
@@ -441,6 +452,7 @@ class RegistrationParams:
     )  # output folder
     outputFile: str = set_default("outputFile", "shifts")
     referenceFiducial: str = set_default("referenceFiducial", "RT27")
+    globalAlignment: str = set_default("globalAlignment", "2D")  # options: 2D, 3D
     localAlignment: str = set_default(
         "localAlignment", "block3D"
     )  # options: None, mask2D, block3D
@@ -467,6 +479,13 @@ class RegistrationParams:
         "background_sigma", 3.0
     )  # used to remove inhom background
     blockSize: int = set_default("blockSize", 256)  # register_global
+    sliceSize: int = set_default("sliceSize", 200)  # register_global z-shift polling
+    zMinSignalFraction: float = set_default(
+        "zMinSignalFraction", 0.01
+    )  # minimum fraction of above-background pixels for z-shift slice polling
+    zMinSignalFractionAuto: bool = set_default(
+        "zMinSignalFractionAuto", True
+    )  # automatically relax zMinSignalFraction if no valid slices are found
     blockSizeXY: int = set_default("blockSizeXY", 128)  # register_local
     upsample_factor: int = set_default("upsample_factor", 100)  # register_local
     unknown_params: CatchAll = field(default_factory=lambda: {})
@@ -688,6 +707,8 @@ class MatrixParams:
         "remove_uncorrected_localizations", True
     )
     z_offset: float = set_default("z_offset", 2.0)
+    mask_pixel_size_xy: float = set_default("mask_pixel_size_xy", 0.1)
+    mask_pixel_size_z: float = set_default("mask_pixel_size_z", 0.25)
     unknown_params: CatchAll = field(default_factory=lambda: {})
 
     def __post_init__(self):
@@ -720,9 +741,14 @@ class Params:
         if "segmentation" in sections:
             print_section("segmentedObjects")
             # pylint: disable=no-member
-            self.segmentation = SegmentationParams.from_dict(
-                labelled_dict["segmentedObjects"]
-            )
+            segmentation_dict = dict(labelled_dict["segmentedObjects"])
+            # Older parameter files used the misspelled "tesselation" key.
+            # Preserve explicit False and prefer the current spelling if both exist.
+            if "tesselation" in segmentation_dict:
+                segmentation_dict.setdefault(
+                    "tessellation", segmentation_dict.pop("tesselation")
+                )
+            self.segmentation = SegmentationParams.from_dict(segmentation_dict)
         if "matrix" in sections:
             print_section("buildsPWDmatrix")
             # pylint: disable=no-member

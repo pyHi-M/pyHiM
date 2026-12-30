@@ -22,10 +22,10 @@ import sys
 import numpy as np
 from astropy.table import Table
 from tqdm import trange
+from traceratops.core.localization_table import LocalizationTable, decode_rois
 
 from core.parameters import MatrixParams, RegistrationParams
 from core.pyhim_logging import print_log, print_session_name, write_string_to_file
-from imageProcessing.localization_table import LocalizationTable, decode_rois
 from imageProcessing.makeProjections import Feature
 from matrixOperations.filter_localizations import get_file_table_new_name
 
@@ -161,7 +161,7 @@ class RegisterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -271,15 +271,15 @@ class RegisterLocalizations:
 
         Parameters
         ----------
-        self.alignment_results_table: astropy Table
+        self.alignment_results_table: astropy.table.Table
             alignment_results_table table
 
-        self.alignment_results_table_read: Boolean
+        self.alignment_results_table_read: bool
             True when alignment_results_table table was read from disk
 
         Returns
         -------
-        exit_code: Boolean
+        exit_code: bool
 
         self.dict_error_block_masks: dict
 
@@ -392,7 +392,7 @@ class RegisterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "register_localizations"
@@ -404,7 +404,6 @@ class RegisterLocalizations:
             f"## {session_name}\n",
             "a",
         )
-        label = "barcode"
 
         current_folder = data_path
         print_log(f"> Processing Folder: {current_folder}")
@@ -438,8 +437,10 @@ class RegisterLocalizations:
             + os.sep
             + seg_params.outputFile
         )
-        files = list(glob.glob(data_file_base_2d + "_*" + label + ".dat"))
-        files += list(glob.glob(data_file_base_3d + "_*" + label + ".dat"))
+        #        files = list(glob.glob(data_file_base_2d + "_*" + label + ".ecsv"))
+        #        files += list(glob.glob(data_file_base_3d + "_*" + label + ".ecsv"))
+        files = list(glob.glob(data_file_base_2d + "_2D_barcode.ecsv"))
+        files += list(glob.glob(data_file_base_3d + "_3D_barcode.ecsv"))
 
         if not files:
             print_log("No localization table found to process!")

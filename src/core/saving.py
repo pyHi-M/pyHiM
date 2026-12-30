@@ -24,10 +24,10 @@ def plot_raw_images_and_labels(image, label):
     """
     Parameters
     ----------
-    image : List of numpy ndarray (N-dimensional array)
+    image : list[numpy.ndarray]
         3D raw image of format .tif
 
-    label : List of numpy ndarray (N-dimensional array)
+    label : list[numpy.ndarray]
         3D labeled image of format .tif
     """
 
@@ -107,10 +107,11 @@ def image_show_with_values_single(
     ax, matrix, cbarlabel, fontsize, cbar_kw, valfmt="{x:.0f}", cmap="YlGn"
 ):
     row = [str(x) for x in range(matrix.shape[0])]
+    column = [str(x) for x in range(matrix.shape[1])]
     im, _ = heatmap(
         matrix,
         row,
-        row,
+        column,
         ax=ax,
         cmap=cmap,
         cbarlabel=cbarlabel,
@@ -137,20 +138,20 @@ def image_show_with_values(
     ----------
     matrices : list
         matrices to plot. Should be 2D numpy arrays
-    output_name : TYPE, optional
+    output_name : str, optional
         DESCRIPTION. The default is "tmp.png".
     cbarlabels : list, optional
         titles of subplots. The default is ["focalPlane"].
     fontsize : float, optional
         fontsize. The default is 6.
-    verbose : Boolean, optional
+    verbose : bool, optional
         self explanatory. The default is False.
     title : str, optional
         figure title. The default is "".
 
     Returns
     -------
-    None.
+    None
 
     """
     if cbarlabels is None:
@@ -189,7 +190,11 @@ def display_3d_assembled(
     rows = rows_xy + rows_yz + wspace
     cols = cols_xy + cols_zx + wspace
 
-    fig = plt.figure(figsize=(50, 50), tight_layout=True)
+    # The assembled projections use a fixed axes position.
+    with plt.rc_context(
+        {"figure.autolayout": False, "figure.constrained_layout.use": False}
+    ):
+        fig = plt.figure(figsize=(50, 50))
     axis = fig.add_axes([0.1, 0.1, 0.8, 0.8])
 
     display_image = np.zeros((rows, cols))
@@ -267,14 +272,14 @@ def _plot_image_3d(
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         image in 3D.
     localizations : list
         list of localizations to overlay onto 3D image. The default is None.
 
     Returns
     -------
-    figure handle
+    matplotlib.figure.Figure
 
     """
     img = image_3d

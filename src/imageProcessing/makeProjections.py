@@ -21,7 +21,7 @@ Operation will be defined in the parameters file. Options are:
 
 import numpy as np
 import scipy.optimize as spo
-from apifish.stack import projection
+from apifish.image import projection
 
 from core.data_file import FocalPlaneMatrixFile, NpyFile, Png2DFile
 from core.parameters import ProjectionParams
@@ -228,7 +228,7 @@ def _remove_z_planes(image_3d, z_range):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         input 3D image.
     z_range : range
         range of planes for the output image.
@@ -239,7 +239,7 @@ def _remove_z_planes(image_3d, z_range):
 
     Returns
     -------
-    output: numpy array
+    output: numpy.ndarray
 
     """
     output = np.zeros((len(z_range), image_3d.shape[1], image_3d.shape[2]))
@@ -255,7 +255,7 @@ def _average_z_planes(image_3d, z_range):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         input 3D image.
     z_range : range
         range of planes for the output image.
@@ -266,15 +266,15 @@ def _average_z_planes(image_3d, z_range):
 
     Returns
     -------
-    output: numpy array
+    output: numpy.ndarray
 
     """
 
     output = np.zeros((len(z_range), image_3d.shape[1], image_3d.shape[2]))
     for i, index in enumerate(z_range):
         average = (
-            image_3d[index, :, :].astype(np.float)
-            + image_3d[index + 1, :, :].astype(np.float)
+            image_3d[index, :, :].astype(float)
+            + image_3d[index + 1, :, :].astype(float)
         ) / 2
         output[i, :, :] = average.astype(np.uint16)
 
@@ -289,7 +289,7 @@ def _interpolate_z_planes(image_3d, z_range):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         input 3D image.
     z_range : range
         range of planes for the output image.
@@ -300,7 +300,7 @@ def _interpolate_z_planes(image_3d, z_range):
 
     Returns
     -------
-    output: numpy array
+    output: numpy.ndarray
 
     """
 
@@ -319,7 +319,7 @@ def reinterpolate_z(image_3d, z_range, mode="average"):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         input 3D image.
     z_range : range
         range of planes for the output image.
@@ -330,7 +330,7 @@ def reinterpolate_z(image_3d, z_range, mode="average"):
 
     Returns
     -------
-    output: numpy array
+    output: numpy.ndarray
 
     """
     if mode == "interpolate":

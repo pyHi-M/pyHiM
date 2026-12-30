@@ -3,7 +3,7 @@
 
 ## Global structure
 
-Each section in `common` represents a step of pyHiM processing. Parameters are defined by default in `common` in their corresponding sections. If you want to change a parameter just for one channel, go to `labels` and you can overwrite the parameter value in the channel of your choice (an example [here](https://pyhim.readthedocs.io/en/latest/getting_started/tutorials/configuration_file.html#manually)).
+Each section in `common` represents a step of pyHiM processing. Parameters are defined by default in `common` in their corresponding sections. If you want to change a parameter just for one channel, go to `labels` and you can overwrite the parameter value in the channel of your choice (an example [here](https://pyhim.readthedocs.io/en/stable/getting_started/tutorials/configuration_file.html#manually)).
 
 ## Parameter overview by section
 *Parameters are sort by alphabetical order.*
@@ -48,7 +48,11 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |---|---|
 |alignByBlock|True will perform block alignment. False will do global alignment.|
 |background_sigma|Remove inhomogeneous background; set the number of standard deviations to use for both the lower and upper clipping limit ([astropy.stats.SigmaClip](https://docs.astropy.org/en/stable/api/astropy.stats.SigmaClip.html))|
-|blockSize|Define size in (X,Y) of block for 3D local alignment; value needs to be a power of 2|
+|blockSize|Define size in (X,Y) of block for global XY block alignment|
+|globalAlignment|Select global registration output mode: `2D` (default) or `3D`|
+|sliceSize|Target width (in pixels) of X/Y slices used for Z-shift polling when `globalAlignment=3D`|
+|zMinSignalFraction|Minimum fraction of above-background pixels required for a slice to be used in Z-shift polling|
+|zMinSignalFractionAuto|If `True`, automatically relaxes `zMinSignalFraction` when no valid slices are found|
 |folder|Give a name of output folder to save output data of register_global features|
 |higher_threshold|Set higher threshold to adjust image intensity levels before xcorrelation for `alignment in 2D`|
 |localAlignment|Select mode between global alignment (`None`), 2D local alignment (`mask2D`) and 3D local alignment ( `block3D`)|
@@ -88,8 +92,8 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |3D_contrast|"The fraction of the total (blended) source flux that a local peak must have (at any one of the multi-thresholds) to be considered as a separate object." ([photutils.segmentation.deblend_sources](https://photutils.readthedocs.io/en/stable/api/photutils.segmentation.deblend_sources.html))|
 |3D_lower_threshold|Set lower threshold for adjusting image levels|
 |3D_nlevels|"The number of multi-thresholding levels to use." ([photutils.segmentation.deblend_sources](https://photutils.readthedocs.io/en/stable/api/photutils.segmentation.deblend_sources.html))|
-|3D_psf_yx|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/development/apifish/detection/spot_modeling.py))|
-|3D_psf_z|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/development/apifish/detection/spot_modeling.py))|
+|3D_psf_yx|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/f7b661efa679a2d69150b2566204838efc0f16bd/apifish/identification/spot_modeling.py))|
+|3D_psf_z|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/f7b661efa679a2d69150b2566204838efc0f16bd/apifish/identification/spot_modeling.py))|
 |3D_sigma|instance a 2D Gaussian filter kernel ([astropy.convolution.Gaussian2DKernel](https://docs.astropy.org/en/stable/api/astropy.convolution.Gaussian2DKernel.html))|
 |3D_threshold_over_std|Set threshold used to detect 3D sources|
 |3D_higher_threshold|Set higher threshold for adjusting image levels|

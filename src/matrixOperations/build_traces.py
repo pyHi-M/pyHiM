@@ -39,18 +39,18 @@ import os
 import uuid
 
 import numpy as np
-from apifish.stack.io import read_array
+from apifish.image.io import read_array
 from scipy.spatial import KDTree
 from skimage.measure import label
 from skimage.segmentation import expand_labels
 from tqdm import trange
 from tqdm.contrib import tzip
+from traceratops.core.chromatin_trace_table import ChromatinTraceTable
+from traceratops.core.localization_table import LocalizationTable
 
 from core.parameters import AcquisitionParams, MatrixParams
-from core.pyhim_logging import print_dashes, print_log
-from imageProcessing.localization_table import LocalizationTable
+from core.pyhim_logging import print_analyzing_label, print_dashes, print_log
 from imageProcessing.makeProjections import Feature
-from matrixOperations.chromatin_trace_table import ChromatinTraceTable
 
 
 class BuildTracesTempo(Feature):
@@ -61,10 +61,22 @@ class BuildTracesTempo(Feature):
 
 
 class BuildTraces:
-    def __init__(self, param, acq_params: AcquisitionParams):
+    def __init__(
+        self, param, acq_params: AcquisitionParams, matrix_params: MatrixParams
+    ):
         self.current_param = param
 
         self.initialize_parameters(acq_params)
+        self.mask_pixel_size_xy = (
+            matrix_params.mask_pixel_size_xy
+            if matrix_params.mask_pixel_size_xy
+            else self.pixel_size_xy
+        )
+        self.mask_pixel_size_z = (
+            matrix_params.mask_pixel_size_z
+            if matrix_params.mask_pixel_size_z
+            else self.pixel_size_z
+        )
 
         # initialize with default values
         self.current_folder = []
@@ -111,9 +123,8 @@ class BuildTraces:
 
     def align_by_masking(self, matrix_params: MatrixParams):
         """
-        Assigns barcodes to masks and creates <n_barcodes_in_mask>
-        And by filling in the "Cell #" key of barcode_map_roi
-        This routine will only select which barcodes go to each cell mask
+        Assigns barcodes to masks by selecting which barcodes go to each cell mask
+        Fills in the "Cell #" key of the chromatin trace table (barcode_map_roi)
 
         Returns
         -------
@@ -127,6 +138,13 @@ class BuildTraces:
 
         n_barcodes_in_mask = np.zeros(self.number_masks + 2)
         n_barcodes_roi = 0
+
+        print_log(
+            f"$ Parameters: \nmask_pixel_size_xy: {self.mask_pixel_size_xy}, mask_pixel_size_z: {self.mask_pixel_size_z}"
+        )
+        print_log(
+            f"$ barcode_pixel_size_xy: {self.pixel_size_xy}, barcode_pixel_size_z: {self.pixel_size_z}"
+        )
 
         image_size_array = self.masks.shape
         if len(image_size_array) == 2:
@@ -144,8 +162,16 @@ class BuildTraces:
                 "y": image_size_array[2],
             }
 
+        print_log(f"image_size: {image_size}")
+
         # loops over barcode Table rows in a given ROI
-        print_log(f"> Aligning localizations to {self.number_masks} masks...")
+        n_localizations = len(self.barcode_map_roi.groups[0])
+        print_log(
+            f"> Aligning {n_localizations} localizations to {self.number_masks} masks..."
+        )
+
+        n_localizations_assigned, counter_hit, counter_out_of_image = 0, 0, 0
+
         for i in trange(
             len(self.barcode_map_roi.groups[0])
         ):  # i is the index of the barcode in barcode_map_roi
@@ -156,12 +182,22 @@ class BuildTraces:
             if self.ndims == 2:
                 z_corrected = self.barcode_map_roi.groups[0]["zcentroid"][i] = 0.0
             else:
-                z_corrected = self.barcode_map_roi.groups[0]["zcentroid"][i]
+                # this adds offset to coordinates to account for chromatin drift between the mask channel and the barcode channel
+                z_corrected = (
+                    self.barcode_map_roi.groups[0]["zcentroid"][i]
+                    + matrix_params.z_offset / self.z_binning
+                )
 
-            # binarizes coordinate
-            y_int = binarize_coordinate(y_corrected)
-            x_int = binarize_coordinate(x_corrected)
-            z_int = binarize_coordinate(z_corrected) + int(matrix_params.z_offset)
+            # binarizes coordinates and projects them in the mask referential
+            x_int, y_int, z_int = project_spot_coord_in_mask_ref(
+                x_corrected,
+                y_corrected,
+                z_corrected,
+                self.pixel_size_xy,
+                self.pixel_size_z,
+                self.mask_pixel_size_xy,
+                self.mask_pixel_size_z,
+            )
 
             # finds what mask label this barcode is sitting on
             if np.isnan(x_int) or np.isnan(y_int) or np.isnan(z_int):
@@ -180,16 +216,20 @@ class BuildTraces:
                     if len(image_size_array) == 2
                     else self.masks[z_int, x_int, y_int]
                 )
-
+                counter_hit += 1
             else:
                 # if a barcode has coordinates outside the image, it is assigned to background
                 mask_id = 0
+                counter_out_of_image += 1
 
             # attributes CellID to a barcode
             self.barcode_map_roi["CellID #"][i] = mask_id
 
             # if it is not background,
             if mask_id > 0:
+                # increments counter on the number of localizations assined to a mask
+                n_localizations_assigned += 1
+
                 # increments counter of number of barcodes in the cell mask attributed
                 n_barcodes_in_mask[mask_id] += 1
 
@@ -208,8 +248,15 @@ class BuildTraces:
         self.n_barcodes_in_mask = n_barcodes_in_mask
 
         print_log(
-            f"$ Number of cells assigned: {self.n_cells_assigned} \
-                | discarded: {self.n_cells_unassigned}"
+            f"$ Statistics:\n\t Number of masks assigned: {self.n_cells_assigned}, discarded: {self.n_cells_unassigned}"
+        )
+
+        print_log(
+            f"\t Number of localizations assigned: {n_localizations_assigned} ,discarded: {n_localizations-n_localizations_assigned}"
+        )
+
+        print_log(
+            f"\t in/out localizations ratio: {counter_hit/(counter_out_of_image+counter_hit):.2f}"
         )
 
     def build_vector(self, x, y, z):
@@ -227,7 +274,7 @@ class BuildTraces:
 
         Returns
         -------
-        coords : np array
+        coords : numpy.ndarray
             vector with coordinates in nanometers.
 
         """
@@ -246,7 +293,8 @@ class BuildTraces:
 
         Returns
         -------
-        sc_distance_table
+        None
+            Trace rows are appended to the instance table.
 
         """
         # sorts Table by cellID
@@ -258,7 +306,7 @@ class BuildTraces:
         self.initialize_lists()
 
         # iterates over all traces in an ROI
-        print_log("> Building single traces")
+        print_log("> Building trace tables...")
         for key, group in tzip(
             barcode_map_roi_cell_id.groups.keys, barcode_map_roi_cell_id.groups
         ):
@@ -308,7 +356,7 @@ class BuildTraces:
 
         Parameters
         ----------
-        files_in_folder : list of str
+        files_in_folder : list[str]
             list of TIF files to be explored.
 
         Returns
@@ -361,31 +409,33 @@ class BuildTraces:
 
             if "3D" in self.mask_identifier.split("_"):
                 full_filename_masks = full_filename_masks_3d
-                print_log("3D masks used !")
+                print_log("$ 3D masks used !")
             elif "2D" in self.mask_identifier.split("_"):
                 full_filename_masks = full_filename_masks_2d
-                print_log("2D masks used !")
+                print_log("$ 2D masks used !")
             elif self.ndims == 3 and os.path.exists(full_filename_masks_3d):
                 full_filename_masks = full_filename_masks_3d
-                print_log("3D masks used !")
+                print_log("$ 3D masks used !")
             else:
                 full_filename_masks = full_filename_masks_2d
-                print_log("2D masks used !")
+                print_log("$ 2D masks used !")
 
             if os.path.exists(full_filename_masks):
                 # loads and initializes masks
                 segmented_masks = read_array(full_filename_masks)
                 print_log(f"$ loaded mask file: {full_filename_masks}")
 
-                # expands mask without overlap by a maximum of 'distance' pixels
-                self.masks = expand_labels(
-                    segmented_masks, distance=matrix_params.mask_expansion
-                )
-
-                # Generate new labels for each connected component to ensure each label is assigned to 1 mask only.
-                self.masks = label(
-                    self.masks > 0, connectivity=1
-                )  # Relabel masks uniquely
+                if matrix_params.mask_expansion:
+                    # Generate new labels for each connected component to ensure each label is assigned to 1 mask only.
+                    self.masks = label(
+                        self.masks > 0, connectivity=1
+                    )  # Relabel masks uniquely
+                    # expands mask without overlap by a maximum of 'distance' pixels
+                    self.masks = expand_labels(
+                        segmented_masks, distance=matrix_params.mask_expansion
+                    )
+                else:
+                    self.masks = segmented_masks
 
                 # initializes masks
                 self.initializes_masks(self.masks)
@@ -428,31 +478,31 @@ class BuildTraces:
     ):
         """
         Main function that:
-            loads and processes barcode localization files, local alignment file, and masks
+            loads and processes barcode localization files and masks
             initializes <cell_roi> class and assigns barcode localizations to masks
             then constructs the single cell PWD matrix and outputs it together with the contact map and the N-map.
 
         Parameters
         ----------
-        output_filename : string
-        self.current_param : Parameters Class
-        self.current_folder : string
+        output_filename : str
+        self.current_param : core.parameters.Parameters
+        self.current_folder : str
 
         self.pixel_size : dict, optional
             pixel_size = {'x': pixelSizeXY,
                         'y': pixelSizeXY,
                         'z': pixel_size_z}
-            The default is 0.1 for x and y, 0.0 for z. Pixelsize in um
+
+            The default is 0.1 for x and y, 0.25 for z. Pixelsize in um
 
         self.log_name_md : str, optional
             Filename of Markdown output. The default is "log.md".
         self.ndims : int, optional
-            indicates whether barcodes were localized in 2 or 3D. The default is 2.
-        self.mask_identifier:
+            indicates whether barcodes were localized in 2 or 3D. The default is 3.
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -462,7 +512,7 @@ class BuildTraces:
 
         print_dashes()
         print_log(
-            f"> Loading masks and pre-processing barcodes for Mask <{self.mask_identifier}> for {number_rois} rois"
+            f"> Loading masks and pre-processing barcodes for Mask <{self.mask_identifier}> for {number_rois} ROIs"
         )
 
         # finds TIFs in current_folder
@@ -487,9 +537,6 @@ class BuildTraces:
 
                 # finds what barcodes are in each cell mask
                 self.align_by_masking(matrix_params)
-                print_log(
-                    f"$ ROI: {roi}, N cells assigned: {self.n_cells_assigned - 1} out of {self.number_masks}\n"
-                )
 
                 # builds sc_distance_table
                 self.builds_sc_distance_table()
@@ -501,7 +548,7 @@ class BuildTraces:
                     # saves trace table with results per ROI
                     output_table_filename = f"{output_filename}_{self.label}_mask-{str(self.mask_identifier.split('_')[0])}_ROI-{str(self.n_roi)}.ecsv"
 
-                    self.trace_table.save(output_table_filename, self.trace_table.data)
+                    self.trace_table.save(output_table_filename)
 
                     filepath_split = output_table_filename.split(".")[0].split(os.sep)
                     filepath_split.remove("data")
@@ -564,14 +611,15 @@ class BuildTraces:
     def group_localizations_by_coordinate(self, matrix_params: MatrixParams):
         """
         Uses a KDTree to group detections by it's coordinates, given a certain distance threshold
-        Returns a list of lists. Each list contains the lines if the input data (segmentedObjects_3D_barcode.dat)
+        Returns a list of lists. Each list contains the lines if the input data (segmentedObjects_3D_barcode.ecsv)
         where the detections are less than a pixel away from each other
 
         Parameters
         ----------
-        coordinates : numpy array, float
+        coordinates : numpy.ndarray
             Matrix containing the xyz coordinates of barcodes.
-        distance_threshold : float, default 1.0
+        distance_threshold : float
+            Distance threshold, default 1.0.
             Distance threshold in pixels used to detect neighboring barcodes.
 
         Returns
@@ -680,7 +728,7 @@ class BuildTraces:
 
             # build traces by spatial clustering
             self.group_localizations_by_coordinate(matrix_params)
-            print_log(f"$ ROI: {roi}, N cells assigned: {self.n_cells_assigned - 1}\n")
+            print_log(f"$ ROI: {roi}, N masks assigned: {self.n_cells_assigned - 1}\n")
 
             # builds sc_distance_table
             self.builds_sc_distance_table()
@@ -699,7 +747,7 @@ class BuildTraces:
                     + str(self.n_roi)
                     + ".ecsv"
                 )
-                self.trace_table.save(output_table_filename, self.trace_table.data)
+                self.trace_table.save(output_table_filename)
 
                 filepath_split = output_table_filename.split(".")[0].split(os.sep)
                 filepath_split.remove("data")
@@ -724,9 +772,18 @@ class BuildTraces:
         matrix_params: MatrixParams,
         acq_params: AcquisitionParams,
     ):
-        # loads barcode coordinate Tables
+        # loads barcode coordinate table and plots statistics
         table = LocalizationTable()
         barcode_map, self.unique_barcodes = table.load(file)
+
+        filepath_split = file.split(".")[0].split(os.sep)  # remove ext + split path
+        filepath_split.remove("data")
+        filepath_without_data_folder = (os.sep).join(filepath_split)
+
+        table.plot_distribution_fluxes(
+            barcode_map, [filepath_without_data_folder, "_stats", ".png"]
+        )
+
         print_log(f"$ {len(barcode_map)} localizations in {os.path.basename(file)}")
         if "3D" in os.path.basename(file):
             self.ndims = 3
@@ -744,9 +801,7 @@ class BuildTraces:
                 barcode_map, data_path, seg_params, matrix_params, acq_params
             )
 
-        if (
-            "clustering" in matrix_params.tracing_method and self.ndims == 3
-        ):  # for now it only runs for 3D data
+        if "clustering" in matrix_params.tracing_method and self.ndims == 3:
             self.build_trace_by_clustering(barcode_map, data_path, matrix_params)
         elif self.ndims == 2:
             print_log(
@@ -759,44 +814,36 @@ class BuildTraces:
 
         Parameters
         ----------
-        current_param : class
+        current_param : core.parameters.Parameters
             Parameters
-        current_log : class
+        current_log : object
             logging class.
 
         Returns
         -------
-        None.
+        None
 
         """
         self.label = "barcode"
         self.current_folder = data_path
 
+        print_analyzing_label(f"Analyzing label: {self.label}")
         print_log(f"> Masks labels: {matrix_params.masks2process}")
 
-        # iterates over barcode localization tables in the current folder
-        data_file_base_2d = (
-            data_path
-            + os.sep
-            + seg_params.localize_2d_folder
-            + os.sep
-            + "data"
-            + os.sep
-            + seg_params.outputFile
-        )
-        data_file_base_3d = (
-            data_path
-            + os.sep
-            + seg_params.localize_3d_folder
-            + os.sep
-            + "data"
-            + os.sep
-            + seg_params.outputFile
-        )
-        files = list(glob.glob(data_file_base_2d + "_*" + self.label + ".dat"))
-        files += list(glob.glob(data_file_base_3d + "_*" + self.label + ".dat"))
-        # remove duplicate path, it's possible for example if 2d and 3d folder have same name
-        files = list(set(files))
+        # Prefer current ECSV filenames when a legacy .dat table also exists.
+        files = []
+        for folder, dimension in (
+            (seg_params.localize_2d_folder, "2D"),
+            (seg_params.localize_3d_folder, "3D"),
+        ):
+            basename = f"{seg_params.outputFile}_{dimension}_barcode"
+            for extension in (".ecsv", ".dat"):
+                consolidated_path = os.path.join(
+                    data_path, folder, "data", basename + extension
+                )
+                if os.path.isfile(consolidated_path):
+                    files.append(consolidated_path)
+                    break
         if not files:
             print_log("$ No localization table found to process!", "WARN")
             return
@@ -833,3 +880,15 @@ def debug_mask_filename(
 
 def binarize_coordinate(x):
     return np.nan if np.isnan(x) else int(x)
+
+
+def project_spot_coord_in_mask_ref(
+    x, y, z, pixel_size_xy, pixel_size_z, mask_pixel_size_xy, mask_pixel_size_z
+):
+    x_int = binarize_coordinate(x * pixel_size_xy / mask_pixel_size_xy)
+    y_int = binarize_coordinate(y * pixel_size_xy / mask_pixel_size_xy)
+    if pixel_size_z and mask_pixel_size_z:
+        z_int = binarize_coordinate(z * pixel_size_z / mask_pixel_size_z)
+    else:
+        z_int = 0
+    return x_int, y_int, z_int

@@ -1,6 +1,6 @@
 # Reporting bugs and feature requests
 
-The issue tracking system is available on GitHub in the [marcnol/pyHiM repository](https://github.com/marcnol/pyHiM/issues).
+The issue tracking system is available on GitHub in the [pyHi-M/pyHiM repository](https://github.com/pyHi-M/pyHiM/issues).
 
 ## For documentation reviewer
 
@@ -16,16 +16,16 @@ cd $HOME/Repositories
 Choose your clone method between HTTPS or SSH key:
 - HTTPS
     ```bash
-    git clone https://github.com/marcnol/pyHiM.git
+    git clone https://github.com/pyHi-M/pyHiM.git
     ```
 - SSH
     ```bash
-    git clone git@github.com:marcnol/pyHiM.git
+    git clone git@github.com:pyHi-M/pyHiM.git
     ```
 
 ### 2. Switch on the documentation branch
 
-For pyHiM version 0.6.0, the online documentation is based on `development` branch:
+Use the branch matching the documentation you are editing. Stable documentation follows the released version tag. For upcoming changes, start from `development`:
 
 ```shell
 git checkout development
@@ -46,9 +46,9 @@ git checkout -b doc/name_of_my_branch
 
 ### 4. Fix what you want
 
-You're reading the [online documentation](https://pyhim.readthedocs.io/en/latest/index.html) and you find something to fix:
+You're reading the [online documentation](https://pyhim.readthedocs.io/en/stable/index.html) and you find something to fix:
 
-- Check your web link like https://pyhim.readthedocs.io/en/latest/**user_guide/pyhim_presentation**.html
+- Check your web link like https://pyhim.readthedocs.io/en/stable/**user_guide/pyhim_presentation**.html
 - With your file editor, go to `pyHiM` > `docs` > `source` > **user_guide > pyhim_presentation**.md
 - Fix what you want
 
@@ -57,7 +57,7 @@ You're reading the [online documentation](https://pyhim.readthedocs.io/en/latest
 - `git add -A`
 - `git commit -m "write your message here"`
 - `git push`
-- Create a pull request [on github](https://github.com/marcnol/pyHiM/pulls)
+- Create a pull request [on github](https://github.com/pyHi-M/pyHiM/pulls)
 - wait for a developer to validate the PR
 
 ### THANKS!
