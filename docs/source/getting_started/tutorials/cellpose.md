@@ -2,11 +2,7 @@
 
 ## Integrated Cellpose 3 backend
 
-Install and activate the [experimental Python 3.11 environment](../../contributor/cellpose3_spotiflow_environment.md).
-Follow the [persistent cache and first-download instructions](../quick_install.md#optional-cellpose-3-environment-and-model-cache)
-to set `CELLPOSE_LOCAL_MODELS_PATH` in your shell startup file and download
-`nuclei` weights. The package does not include them. Set the cache variable
-before starting pyHiM; use `pretrained_model` below for offline weights.
+Install and activate one of the separate [Python 3.11 Cellpose/Spotiflow environments](../../contributor/cellpose3_spotiflow_environment.md): CPU by default, or `cu118`/`cu128` for the documented NVIDIA stacks. The standard pyHiM environment does not install Cellpose. Follow the [model-cache and first-download instructions](../quick_install.md#optional-cellpose-3-and-spotiflow-environments) to download `nuclei` weights. Cellpose weights are not part of the Python package. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting pyHiM; use `pretrained_model` below to select local weights.
 
 ### Configure parameters.json
 
@@ -33,7 +29,26 @@ Merge these keys into your existing file; retain acquisition, alignment,
 and other settings. Per-label values under `labels.DAPI.segmentedObjects`
 (or `labels.mask.segmentedObjects`) override the common values.
 Only `mask_3d_method: "cellpose"` is required to switch backends; all settings
-inside `cellpose` are optional and the example shows their defaults.
+inside `cellpose` are optional and the example shows their defaults. The key
+choices are:
+
+| Setting | Default | What to set |
+|---|---|---|
+| `mask_3d_method` | `"stardist"` | Set to `"cellpose"` under `common.segmentedObjects` to activate Cellpose for `mask_3d`. |
+| `cellpose.model_type` | `"nuclei"` | Cellpose 3 built-in model name, for example `"nuclei"` or `"cyto3"`. Used when `pretrained_model` is `null`. |
+| `cellpose.pretrained_model` | `null` | Absolute path to a local Cellpose 3 weights file. When set, it takes precedence over `model_type`. |
+| `cellpose.diameter` | `30.0` | Expected XY diameter in pixels. Set for your nuclei; it is not estimated automatically. |
+| `cellpose.cellprob_threshold` | `0.0` | Finite model score threshold. Lower values retain more foreground; it is not a calibrated probability. |
+| `cellpose.min_size` | `15` | Positive minimum object size passed to Cellpose. |
+| `cellpose.batch_size` | `1` | Positive inference patch batch size; lower it if memory is constrained. |
+| `cellpose.device` | `"cpu"` | `"cpu"`, `"auto"` or `"cuda"`. Select a CUDA lock for GPU; `cuda` errors if unavailable. |
+
+The settings belong inside `common.segmentedObjects`, as in the JSON above.
+For a DAPI-only change, put them under `labels.DAPI.segmentedObjects`; that
+label-specific object takes precedence over the common values. Do not put
+`mask_3d_method` under Spotiflow's `3Dmethod`: mask segmentation and spot
+localization are selected independently. Cellpose 3D does not use a
+`flow_threshold` option.
 
 Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
 0.1 µm/pixel suggests `60.0`. It is not automatically estimated in 3D.
@@ -58,8 +73,11 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
   python -m pyHiM -F /absolute/path/to/dataset -C mask_3d
 ```
 
-The current environment runs on CPU. Existing alignment and Z subsampling are
-applied before segmentation. Touching Cellpose instances keep distinct labels.
+The example forces CPU for a reproducible headless run. For GPU inference, use
+the matching CUDA environment and set `cellpose.device` to `"auto"` or
+`"cuda"`; see the [NVIDIA setup guide](../../contributor/nvidia_gpu_environment.md).
+Existing alignment and Z subsampling are applied before segmentation. Touching
+Cellpose instances keep distinct labels.
 Outputs retain the normal 3D `*_3Dmasks.npy` arrays, 2D `*_Masks.npy` projections,
 and PNG previews in the configured mask folders. Unregistered outputs use
 `_unregistered` filenames when alignment is unavailable.

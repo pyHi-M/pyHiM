@@ -1,14 +1,14 @@
 # Python 3.11 environment for Cellpose 3 and Spotiflow
 
-This experimental environment starts from `development-python3.11` at
-`ee3ba9604f09d446c2ce8b684a343910ab3160f6`. It adds Cellpose 3.1.1.3 and
+This optional environment is based on the Python 3.11 pyHiM installation. It adds Cellpose 3.1.1.3 and
 Spotiflow 0.6.5. Its common scientific selection is now preserved separately in
 `environments/py311-cellpose3-spotiflow-base.txt`, including Matplotlib 3.10.8.
-The general `requirements-py311-resolved.txt` has a newer scientific selection;
-keep the optional CPU/CUDA environments separate from that general install.
-The existing StarDist segmentation and
-localization pipeline remains the default. Cellpose 3 is available as an
-optional mask_3d backend; Spotiflow is available as an optional localize_3d backend.
+The general `requirements-py311-resolved.txt` has a newer scientific selection.
+The standard Python 3.11 environment installed from that file remains available
+without Cellpose or Spotiflow; it continues to use StarDist and the existing
+localization methods. Install one of the separate CPU/CUDA environments only
+when you want the optional backends. Cellpose 3 is an optional `mask_3d` backend;
+Spotiflow is an optional `localize_3d` backend.
 
 The lock file `environments/py311-cellpose3-spotiflow-cpu.txt` targets **Python
 3.11 on Linux x86_64, CPU execution**. It pins the apiFISH and traceratops Git
@@ -16,6 +16,24 @@ dependencies to commits instead of following their development branches.
 Other platforms and CUDA builds require separate validation. Cellpose 4 will
 need its own environment because Cellpose 3 and 4 are versions of the same
 installed package.
+
+## Environment selections and package versions
+
+All three optional locks target Python 3.11 on Linux x86_64. The CPU lock has
+the broadest hardware compatibility. The CUDA locks select PyTorch wheels for
+the named CUDA runtime; the host still needs a compatible NVIDIA driver.
+
+| Environment selection | Cellpose | Spotiflow | PyTorch / torchvision | TensorFlow / Keras | Intended use |
+|---|---:|---:|---|---|---|
+| Standard `requirements-py311-resolved.txt` install | — | — | — | 2.12.1 / 2.12.0 | StarDist and existing pyHiM detectors; no optional ML backends |
+| `py311-cellpose3-spotiflow-cpu.txt` | 3.1.1.3 | 0.6.5 | 2.1.2+cpu / 0.16.2+cpu | 2.12.1 / 2.12.0 | CPU |
+| `py311-cellpose3-spotiflow-cu118.txt` | 3.1.1.3 | 0.6.5 | 2.1.2+cu118 / 0.16.2+cu118 | 2.12.1 / 2.12.0 | RTX 2080 Ti class; not Blackwell |
+| `py311-cellpose3-spotiflow-cu128.txt` | 3.1.1.3 | 0.6.5 | 2.7.1+cu128 / 0.22.1+cu128 | 2.15.1 / 2.15.1 | Blackwell and Turing wheel architectures |
+
+These are pinned environment selections, not separate pyHiM package releases.
+The standard install remains the no-Cellpose/Spotiflow option. CUDA wheel
+architecture support does not demonstrate working GPU inference; use the
+hardware checks in the [NVIDIA guide](nvidia_gpu_environment.md) first.
 
 ## Install alongside your working pyHiM
 
@@ -71,11 +89,12 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
   python -m pytest tests/ -q
 ```
 
-The new checks execute an untrained Cellpose 3 model and small untrained
+The focused checks execute an untrained Cellpose 3 model and small untrained
 Spotiflow models in 2D and 3D. They verify execution, dimensions, and output
-types, not detection accuracy. The existing suite exercises pyHiM's pipeline
-and bundled StarDist models. The new checks skip when Cellpose or Spotiflow is
-absent, so normal pyHiM installations can still run the suite.
+types, not detection accuracy. Backend adapter and pipeline tests cover the
+integration with pyHiM; the full suite also exercises bundled StarDist models.
+The optional model-execution checks skip when Cellpose or Spotiflow is absent,
+so the standard Python 3.11 environment can still run the suite.
 
 Pretrained model inference on representative DAPI/DNA-FISH data and GPU
 coexistence remain separate validation steps. Cellpose downloads its models
@@ -246,7 +265,7 @@ model such as `nuclei` or `cyto3` downloads its weights on first use from
 `~/.cellpose/models`. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting Python
 to choose a writable cache. To retain it across terminal sessions, add the export
 to `~/.bashrc` (Bash) or `~/.zshrc` (Zsh), following the
-[installation environment-variable instructions](../getting_started/quick_install.md#optional-cellpose-3-environment-and-model-cache).
+[installation environment-variable instructions](../getting_started/quick_install.md#optional-cellpose-3-and-spotiflow-environments).
 Batch jobs must export it explicitly. You can prefetch the default model in your active
 experimental environment:
 

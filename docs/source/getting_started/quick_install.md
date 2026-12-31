@@ -170,12 +170,16 @@ Python 3.9 support was not removed; it needs separate validation. The pre-commit
 workflow also still uses Python 3.9. The [stable installation guide](https://pyhim.readthedocs.io/en/stable/getting_started/quick_install.html)
 contains historical Python 3.9/conda instructions for older releases.
 
-## Optional Cellpose 3 environment and model cache
+## Optional Cellpose 3 and Spotiflow environments
 
-The integrated Cellpose `mask_3d` backend requires the
-[experimental Python 3.11 environment](../contributor/cellpose3_spotiflow_environment.md).
-Use its installer alongside your working installation. The regular installation
-above does not provide this validated environment.
+The install above is the standard Python 3.11 environment: it does not install
+Cellpose or Spotiflow, and keeps StarDist plus the current pyHiM spot-localization
+methods available. To enable either optional backend, create a separate
+environment from the [Cellpose/Spotiflow environment guide](../contributor/cellpose3_spotiflow_environment.md).
+Choose the CPU lock for CPU inference, or one of the CUDA locks described in the
+[NVIDIA guide](../contributor/nvidia_gpu_environment.md). Keep your standard
+environment and its checkout intact if you want a ready fallback when an
+optional package version changes.
 
 For this backend, we recommend the following persistent environment variable
 so model downloads use one writable cache across terminal sessions. Add this
@@ -217,4 +221,7 @@ If you already downloaded weights there, you may keep that cache by setting
 transfer a compatible weights file and set `cellpose.pretrained_model` to its
 absolute path in `parameters.json`.
 
-Continue with [Cellpose configuration and execution](tutorials/cellpose.md).
+Cellpose activation and all settings are shown in
+[Cellpose configuration and execution](tutorials/cellpose.md). For Spotiflow
+activation, coordinate choices, detector comparison and outputs, see the
+[Spotiflow tutorial](tutorials/spotiflow.md).

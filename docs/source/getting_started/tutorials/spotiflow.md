@@ -1,7 +1,9 @@
 # Spotiflow 3D localization
 
-Use the [experimental Python 3.11 CPU environment](../../contributor/cellpose3_spotiflow_environment.md),
-including its pinned traceratops confidence-analysis update. Older traceratops
+Install the CPU, CUDA 11.8 or CUDA 12.8 variant of the
+[Python 3.11 Cellpose/Spotiflow environment](../../contributor/cellpose3_spotiflow_environment.md).
+The standard pyHiM Python 3.11 environment does not install Spotiflow and
+continues to provide the internal detector and StarDist. Older traceratops
 table factories are supported during export: pyHiM appends the probability
 column when missing. Update traceratops to use its new confidence filters/plots. Set `3Dmethod` in the
 `segmentedObjects` section to `"spotiflow"`. Merge this example into your
@@ -41,6 +43,13 @@ Per-label overrides under `labels.barcode.segmentedObjects` take precedence.
 | `device` | `cpu` | `cpu`, `auto`, or `cuda`; CUDA environment needed for GPU |
 | `max_tile_size` | `null` | Optional positive integer tile-size limit to reduce inference memory |
 | `window_radius` | derived | Optional three integers >=2 in ZYX pixels for measurement windows |
+
+`3Dmethod: "spotiflow"` activates the model detector for `localize_3d`; the
+other backends remain available by setting `3Dmethod` back to `"stardist"` or
+`"thresholding"`. Put the settings under `common.segmentedObjects`, as shown,
+or under `labels.barcode.segmentedObjects` to override only barcode defaults.
+The label-specific values take precedence. `mask_3d_method` is independent and
+continues to control DAPI mask segmentation.
 
 By default, each measurement radius is twice the corresponding PSF radius divided
 by voxel spacing, rounded up, with a minimum of two pixels. The Z spacing includes
@@ -85,8 +94,40 @@ traceratops reader/append helper supplies NaN when reading older localization ta
 
 Spotiflow obtains integer peaks from a probability heatmap, then refines positions
 using learned flow vectors converted to Euclidean offsets and aggregated with
-probability weights. It is not fitting a Gaussian to the image. Neither estimator
-is assumed more accurate for DNA-FISH without a comparative benchmark.
+probability weights. It is not fitting a Gaussian to the image. The pyHiM
+benchmark compared StarDist + Gaussian, Spotiflow + Gaussian, and native
+Spotiflow coordinates on the same spots matched across all three methods. These
+are controlled rendered-spot results at `zBinning=2` (500 nm axial sampling);
+global registration was identical across methods within each condition. This is
+not a claim that one model wins on all biological images:
+
+| Photons / background (shared spots) | Method | Median absolute Z error | Median 3D error | 90th percentile 3D error | Median trace PWD RMSE |
+|---|---|---:|---:|---:|---:|
+| 4,000 / 50 (1,098) | StarDist + Gaussian | 12.2 nm | 14.5 nm | 30.2 nm | 17.5 nm |
+|  | Spotiflow + Gaussian | 12.8 nm | 14.7 nm | 33.2 nm | 18.2 nm |
+|  | Spotiflow native | 74.5 nm | 76.7 nm | 150.5 nm | 71.4 nm |
+| 2,000 / 100 (968) | StarDist + Gaussian | 22.6 nm | 28.7 nm | 61.6 nm | 29.0 nm |
+|  | Spotiflow + Gaussian | 23.7 nm | 28.0 nm | 65.2 nm | 31.1 nm |
+|  | Spotiflow native | 78.7 nm | 83.2 nm | 183.2 nm | 82.9 nm |
+
+On these conditions, Spotiflow with Gaussian fitting was close to StarDist
+with Gaussian fitting. Native Spotiflow skipped an important refinement step:
+its median signed Z error was about +36 nm and +46 nm, while both Gaussian
+workflows were within 2 nm of zero. At 4,000 / 50, native Spotiflow recovered
+the same 97 complete traces as refined Spotiflow, but its median pairwise
+distance (PWD) RMSE was nearly four times larger. At 2,000 / 100, both
+Spotiflow modes returned 1,023 detections, while 18 fewer native-mode spots
+matched within 300 nm; aggregate counts do not prove the candidate sets were
+identical. Repeat-displacement spread also increased substantially in native
+mode (SD 66.2 vs 12.3 nm and 99.5 vs 29.6 nm, respectively).
+
+For quantitative 3D tracing at this axial sampling, keep the default Gaussian
+refinement. Native mode still exports the learned subpixel coordinates and
+avoids Gaussian fitting, but the benchmark did not include execution logs, so
+the time saved is not quantified. A useful next diagnostic is signed native Z
+error against each spot's fractional position between retained Z planes.
+Compare on your own images with the same acquisition metadata and downstream
+filters; use separate dataset copies because output table names are shared.
 
 By default, `coordinate_mode: "gaussian"` uses the native floating-point detections
 as seeds for the existing image-based Gaussian fitting. Big-FISH may retain seeds
