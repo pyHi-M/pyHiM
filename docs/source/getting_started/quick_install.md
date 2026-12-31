@@ -1,5 +1,11 @@
 # Python 3.11 installation with uv
 
+For the Cellpose/Spotiflow features on this branch, clone
+`cellpose/spotiflow/environments` explicitly and use the
+[CPU environment guide](../contributor/cellpose3_spotiflow_environment.md) or
+[NVIDIA environment guide](../contributor/nvidia_gpu_environment.md).
+The commands below describe the general StarDist installation.
+
 This is the canonical source-installation workflow. Before the Python 3.11
 migration merges, select `development-python3.11`; after it merges into
 `development`, select `development` instead. The environment steps stay the same.
@@ -163,3 +169,59 @@ requires `>=3.11`, so this environment is narrower than that metadata declaratio
 Python 3.9 support was not removed; it needs separate validation. The pre-commit
 workflow also still uses Python 3.9. The [stable installation guide](https://pyhim.readthedocs.io/en/stable/getting_started/quick_install.html)
 contains historical Python 3.9/conda instructions for older releases.
+
+## Optional Cellpose 3 and Spotiflow environments
+
+The install above is the standard Python 3.11 environment: it does not install
+Cellpose or Spotiflow, and keeps StarDist plus the current pyHiM spot-localization
+methods available. To enable either optional backend, create a separate
+environment from the [Cellpose/Spotiflow environment guide](../contributor/cellpose3_spotiflow_environment.md).
+Choose the CPU lock for CPU inference, or one of the CUDA locks described in the
+[NVIDIA guide](../contributor/nvidia_gpu_environment.md). Keep your standard
+environment and its checkout intact if you want a ready fallback when an
+optional package version changes.
+
+For this backend, we recommend the following persistent environment variable
+so model downloads use one writable cache across terminal sessions. Add this
+line **once** to `~/.bashrc` for Bash, or `~/.zshrc` for Zsh:
+
+```bash
+export CELLPOSE_LOCAL_MODELS_PATH="$HOME/.cache/pyhim-cellpose/models"
+```
+
+Open a new terminal, or load the appropriate file into your current shell:
+
+```bash
+source ~/.bashrc  # Zsh: source ~/.zshrc
+mkdir -p "$CELLPOSE_LOCAL_MODELS_PATH"
+printf '%s\n' "$CELLPOSE_LOCAL_MODELS_PATH"
+```
+
+Set the variable before starting Python, pyHiM, or a notebook kernel. For
+batch jobs or services that do not read interactive shell startup files,
+include the same export in the job script or service environment. The installer
+does not modify shell startup files automatically.
+
+Weights are **not installed with the Python package**. With the experimental
+Cellpose environment activated, download the `nuclei` model for the first time:
+
+```bash
+source "$HOME/.venvs/pyhim311-cellpose3-spotiflow/bin/activate"
+python - <<'PYCODE'
+from cellpose import models
+model = models.CellposeModel(gpu=False, model_type="nuclei")
+print("Cached weights:", model.pretrained_model)
+PYCODE
+```
+
+This requires network access to `https://www.cellpose.org/models`; later runs
+reuse the cached file. Without the variable, Cellpose uses `~/.cellpose/models`.
+If you already downloaded weights there, you may keep that cache by setting
+`CELLPOSE_LOCAL_MODELS_PATH="$HOME/.cellpose/models"` instead. For offline use,
+transfer a compatible weights file and set `cellpose.pretrained_model` to its
+absolute path in `parameters.json`.
+
+Cellpose activation and all settings are shown in
+[Cellpose configuration and execution](tutorials/cellpose.md). For Spotiflow
+activation, coordinate choices, detector comparison and outputs, see the
+[Spotiflow tutorial](tutorials/spotiflow.md).

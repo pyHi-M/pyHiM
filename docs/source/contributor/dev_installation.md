@@ -79,3 +79,10 @@ pre-commit run --all-files
 
 Install the dependencies in `docs/requirements.txt`, then run `make html` in
 `docs/`. Do not add checkout directories permanently to `PYTHONPATH`.
+
+## Cellpose 3 / Spotiflow environments
+
+Use the [separate environment instructions](cellpose3_spotiflow_environment.md)
+for this branch's tested optional backends. They preserve an existing working
+installation and include test commands. For device selection and CUDA variants,
+see [CPU and NVIDIA GPU environments](nvidia_gpu_environment.md).

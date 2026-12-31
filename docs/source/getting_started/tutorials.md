@@ -120,5 +120,12 @@ pyHiM in 3D<tutorials/notebooks/full_pyHiM_run.ipynb>
 Test installation<tutorials/test_installation>
 tutorials/configuration_file
 Cellpose for pyHiM<tutorials/cellpose>
+Spotiflow for pyHiM<tutorials/spotiflow>
 StarDist for pyHiM<tutorials/stardist>
 ```
+
+
+## Spotiflow localization
+
+See [Spotiflow 3D localization](tutorials/spotiflow.md) for model setup, parameters,
+confidence scores and native versus Gaussian-refined coordinates.

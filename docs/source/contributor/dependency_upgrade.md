@@ -117,3 +117,21 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg \
 For a new constrained resolution and intentional Git dependency updates, see
 [Developer installation](dev_installation.md). `uv sync` does not automatically
 consume the requirements or constraints files.
+
+## Cellpose/Spotiflow branch integration
+
+The existing CPU, CUDA 11.8 and CUDA 12.8 dependency files retain their tested
+package selections. On this branch, the Python 3.11 metadata minima for Astropy,
+Matplotlib, Numba and SciPy accept those selections (6.0.1, 3.10.8, 0.59.1 and
+1.11.4 respectively). The standard installer still selects the newer versions
+in the table through `requirements-py311-resolved.txt` and `constraints-py311.txt`.
+The branch's `pyHiM:cli` entry point and pinned traceratops revision are retained.
+
+To regenerate optional environment files, the existing `.in` source now includes
+`environments/py311-cellpose3-spotiflow-base.txt`, independently of the upgraded
+general requirements. The documented override files still select the matching
+apiFISH, traceratops and framework variants. Follow the
+[Cellpose/Spotiflow guide](cellpose3_spotiflow_environment.md) and
+[NVIDIA guide](nvidia_gpu_environment.md) for those installers and regeneration
+commands. Do not mix the optional environment files with the general scientific
+constraints. GPU execution still needs validation on the target hardware.

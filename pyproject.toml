@@ -28,20 +28,21 @@ keywords = [
     "scipy",
     "tifffile",
 ]
-# Retain legacy bounds below Python 3.11; the upgraded stack is tested on 3.11.
+# Retain legacy bounds below 3.11 and accept both general and optional ML stacks.
+# Four scientific minima retain compatibility with the pinned CPU/CUDA locks.
 dependencies = [
     "apifish >= 0.7.0; python_version < '3.11'",
     "apifish >= 0.8.0; python_version >= '3.11'",
     "dataclasses-json >= 0.6.7",
     "astropy >= 4.3.1; python_version < '3.11'",
-    "astropy >= 7.2.4; python_version >= '3.11'",
+    "astropy >= 6.0.1; python_version >= '3.11'",
     "csbdeep >= 0.8.2",
     "dask[distributed] >= 2023.4.1; python_version < '3.11'",
     "dask[distributed] >= 2026.11.0; python_version >= '3.11'",
     "matplotlib == 3.5.1; python_version < '3.11'",
-    "matplotlib >= 3.10.9, < 4; python_version >= '3.11'",
+    "matplotlib >= 3.10.8, < 4; python_version >= '3.11'",
     "numba >= 0.54.1; python_version < '3.11'",
-    "numba >= 0.68.1; python_version >= '3.11'",
+    "numba >= 0.59.1; python_version >= '3.11'",
     "numpy >= 1.19.5; python_version < '3.11'",
     "numpy >= 1.24.3; python_version >= '3.11'",
     "photutils >= 1.1.0; python_version < '3.11'",
@@ -54,7 +55,7 @@ dependencies = [
     "scikit-learn >= 1.1.1; python_version < '3.11'",
     "scikit-learn >= 1.9.1; python_version >= '3.11'",
     "scipy >= 1.10.3; python_version < '3.11'",
-    "scipy >= 1.15.3; python_version >= '3.11'",
+    "scipy >= 1.11.4; python_version >= '3.11'",
     "stardist >= 0.9.2",
     # StarDist still needs TensorFlow independently of apiFISH.
     "tensorflow >= 2.12.1; python_version >= '3.11'",
@@ -69,7 +70,7 @@ requires-python = ">=3.9"
 Homepage = "https://github.com/pyHi-M/pyHiM"
 
 [project.scripts]
-pyhim = "pyHiM:main"
+pyhim = "pyHiM:cli"
 clean_him_run = "toolbox.file_handling.cleanHiM_run:main"
 lndir = "toolbox.file_handling.lndir:main"
 unzip_him_run = "toolbox.file_handling.unzipHiM_run:main"
