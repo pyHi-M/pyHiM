@@ -32,8 +32,47 @@ We use *Sphinx* with these main extensions:
 - [napoleon](https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html) to support NumPy style docstring
 - [MyST](https://myst-parser.readthedocs.io/en/latest/sphinx/intro.html) to support Markdown-based documentation
 
+## Local Python 3.11 build
 
-#### How use reST directives in markdown with MyST
+The canonical build uses uv and the committed Python 3.11 documentation
+requirements. Install `uv` and Pandoc first. Pandoc is needed to read the
+Jupyter notebook pages; it is an operating-system tool, not a Python package.
+From the repository root, run:
+
+```bash
+bash build_doc.sh
+```
+
+On the first run, the script creates `.venv-docs` and installs the pinned
+requirements from `docs/requirements.txt`. Later runs reuse that environment and
+refresh its packages from the same file. The script refuses an existing path
+that is not a Python 3.11 virtual environment and never removes or replaces an
+environment. Choose another destination with:
+
+```bash
+bash build_doc.sh /path/to/pyhim-docs-py311
+```
+
+The strict Sphinx build writes HTML to `docs/build/html`. Inspect
+`docs/build/html/index.html` in a browser after the command finishes. The build
+does not launch a browser or modify shell startup files.
+
+The input dependency list is `docs/requirements.in`; `docs/requirements.txt` is
+the pinned Python 3.11 resolution used by local builds, GitHub Actions and Read
+the Docs. To deliberately change documentation packages, compile and review a
+fresh resolution before testing it:
+
+```bash
+uv pip compile --python 3.11 docs/requirements.in -o docs/requirements.txt
+bash build_doc.sh
+```
+
+The workflow in `.github/workflows/docs.yml` runs the same build command and
+lock file on pull requests and pushes to `development`, `development-python3.11`
+and `master`.
+
+
+### How use reST directives in markdown with MyST
 
 - **ReST:**
 
@@ -62,7 +101,7 @@ personalise_run
 ```
 ````
 
-#### Link a section from an other page
+### Link a section from an other page
 ```markdown
 [Build documentation locally](./dev_installation.md#build-documentation-locally)
 ```

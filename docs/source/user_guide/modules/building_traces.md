@@ -41,6 +41,5 @@ Finally, trace tables can be converted to pairwise distance matrices using eithe
 building_traces/filter_localizations
 building_traces/register_localizations
 building_traces/build_traces
-building_traces/trace_analyser
 building_traces/build_matrices
 ```

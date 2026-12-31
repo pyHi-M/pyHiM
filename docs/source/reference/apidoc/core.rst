@@ -36,6 +36,14 @@ core.function\_caller module
    :undoc-members:
    :show-inheritance:
 
+core.gpu\_runtime module
+------------------------
+
+.. automodule:: core.gpu_runtime
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 core.parameters module
 ----------------------
 

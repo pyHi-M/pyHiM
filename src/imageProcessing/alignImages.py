@@ -1006,21 +1006,27 @@ def apply_registrations_to_current_folder(
 
 
 def apply_xy_shift_3d_images(image, shift, parallel_execution=True, z_binning=1):
-    """Applies a rigid shift to 2D or 3D images.
-    z_binning
-        For 3D images, accepted shift orders are:
-        - (y, x): interpreted as XY-only shift with z=0
-        - (z, y, x): interpreted as full 3D shift
+    """Apply a rigid shift to 2D or 3D images.
 
-        Parameters
-        ----------
-        images : 3D numpy array
-            image to process.
+    For 3D images, ``shift`` can contain ``(y, x)`` for an XY-only shift or
+    ``(z, y, x)`` for a full 3D shift. A nonzero Z shift is divided by
+    ``z_binning`` before it is applied.
 
-        Returns
-        -------
-        shifted 3D image.
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Input 2D or 3D image.
+    shift
+        XY shift or ZYX shift, in pixels.
+    parallel_execution : bool, optional
+        Apply the shift through the active Dask client when available.
+    z_binning : int, optional
+        Axial subsampling factor used to scale a Z shift.
 
+    Returns
+    -------
+    numpy.ndarray
+        Shifted image.
     """
     client = try_get_client() if parallel_execution else None
     number_planes = image.shape[0]

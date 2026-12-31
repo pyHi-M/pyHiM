@@ -6,10 +6,11 @@
 
 ## Install and configure JupyterLab
 
-1. Activate your [conda environment](../quick_install.md#create-conda-environment) for pyHiM:
+1. Activate the Python 3.11 pyHiM environment created by the
+   [installation guide](../quick_install.md):
 
 ```sh
-conda activate pyHiM
+source .venv/bin/activate
 ```
 
 
@@ -17,25 +18,26 @@ conda activate pyHiM
 Replace `pyHiM` by your `environment name` if you called it something else.
 ```
 
-2. Install a tool to manage jupyter notebook like [JupyterLab: <img src="notebooks/_static/Download-Icon.png" width="50"/>](https://jupyter.org/install#jupyterlab)
+2. Install [JupyterLab](https://jupyter.org/install#jupyterlab) and its kernel
+   package into that environment:
 ```sh
-conda install jupyterlab
+uv pip install --python .venv/bin/python jupyterlab ipykernel
 ```
 
 3. We recommend to create a specific kernel to run pyHiM on JupyterLab with the good environment:
 
 ```
-conda install ipykernel
-ipython kernel install --user --name=pyHiM-kernel
+python -m ipykernel install --user --name=pyhim-py311 --display-name "pyHiM (Python 3.11)"
 ```
 
 ## Open tutorial with JupyterLab
 
 1. To download and unzip the pyHiM notebook with its python file, [click here: <img src="notebooks/_static/Download-Icon.png" width="50"/>](https://minhaskamal.github.io/DownGit/#/home?url=https://github.com/pyHi-M/pyHiM/tree/development/docs/source/getting_started/tutorials/notebooks)
 
-2. Open a terminal inside your downloaded folder and activate your [conda environment](../quick_install.md#create-conda-environment) for pyHiM
+2. Open a terminal inside your downloaded folder and activate the environment
+   from the pyHiM checkout:
 ```sh
-conda activate pyHiM
+source /path/to/pyHiM/.venv/bin/activate
 ```
 
 3. Open pyHiM tutorial with JupiterLab (or jupyter notebook):
@@ -43,7 +45,8 @@ conda activate pyHiM
 jupyter-lab full_pyHiM_run.ipynb
 ```
 
-4. Once you spin up a jupyter lab from the `pyHiM` environment, select the `pyHiM-kernel` (click on panel Kernel > Change Kernel...) to be able to run *pyHiM* functions.
+4. Once JupyterLab starts, select `pyHiM (Python 3.11)` under Kernel > Change
+   Kernel to run *pyHiM* functions.
 
 ![select_kernel_screenshot](../../_static/select_kernel.png)
 

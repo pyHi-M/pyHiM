@@ -77,8 +77,17 @@ pre-commit run --all-files
 
 ## Build documentation locally
 
-Install the dependencies in `docs/requirements.txt`, then run `make html` in
-`docs/`. Do not add checkout directories permanently to `PYTHONPATH`.
+Use the [canonical uv-based documentation build](build_doc.md#local-python-311-build)
+from the repository root:
+
+```bash
+bash build_doc.sh
+```
+
+The script provisions or reuses a Python 3.11 docs environment and uses the
+committed `docs/requirements.txt` resolution. Install Pandoc separately before
+the first build. Do not install docs dependencies into or change the packages
+of your analysis environment.
 
 ## Cellpose 3 / Spotiflow environments
 

@@ -529,15 +529,15 @@ def relabel_masks(labeled_img, connectivity=3, distance=3):
     Corrects a labeled mask image by applying watershed segmentation to separate fused masks
     and relabeling connected components to ensure consistency.
 
-    Parameters:
-    -----------
+    Parameters
+    ----------
     labeled_img : ndarray
         The input labeled image where each object has a unique label.
     connectivity : int, optional
         The connectivity for defining connected components (1=4-connectivity, 2=8-connectivity).
 
-    Returns:
-    --------
+    Returns
+    -------
     corrected_labels : ndarray
         The relabeled mask image where touching masks are separated.
     """

@@ -51,6 +51,25 @@ The default pipeline is composed of the following routines:
 10. [**build_traces:**](modules/building_traces/build_traces.md) Associates barcode coordinates with the relevant mask.
 11. [**build_matrix:**](modules/building_traces/build_matrices.md) Calculates the pairwise distance (PWD) matrix for each trace.
 
+## Selectable 3D segmentation backends
+
+The `mask_3d` and `localize_3d` routines share the `Segmentation3D` algorithm
+dispatcher, but their settings and outputs remain independent:
+
+- `common.segmentedObjects.mask_3d_method` chooses `stardist` (default) or
+  `cellpose` for 3D masks.
+- `common.segmentedObjects.3Dmethod` chooses `stardist` (default),
+  `thresholding`, or `spotiflow` for 3D spot detection.
+- Spotiflow uses Gaussian refinement by default; its native coordinate mode
+  skips that fit and exports its learned subpixel coordinates.
+
+Per-label values can override the common settings. The standard Python 3.11
+environment retains StarDist and thresholding without installing Cellpose or
+Spotiflow. Those optional backends use separate environment locks. See the
+[Cellpose tutorial](../getting_started/tutorials/cellpose.md),
+[Spotiflow tutorial](../getting_started/tutorials/spotiflow.md), and
+[3D architecture reference](../reference/pyhim_class_diagram.md#3d-backend-architecture).
+
 ```{note}
 You can find a description of all routines inside [next section](fundamental.md).
 ```
