@@ -46,4 +46,57 @@ Both environments use editable source from the current checkout, so switching br
 
 ## Models and configuration
 
-Cellpose model weights are downloaded on first use and cached separately from the Python environment. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting pyHiM to choose a writable cache. See [Cellpose](tutorials/cellpose.md) for model and `parameters.json` settings and [Spotiflow](tutorials/spotiflow.md) for detector settings and localization accuracy.
+The installer installs the Python packages, but not their pretrained weights.
+Cellpose and Spotiflow download models on first use; prefetch them while you
+have network access. The following commands assume the default environment is
+active (`source .venv/bin/activate`).
+
+### Set model cache locations
+
+Choose writable directories and set both variables **before** starting pyHiM,
+Python or a notebook kernel:
+
+```bash
+export CELLPOSE_LOCAL_MODELS_PATH="$HOME/.cache/pyhim-cellpose/models"
+export SPOTIFLOW_CACHE_DIR="$HOME/.cache/pyhim-spotiflow"
+mkdir -p "$CELLPOSE_LOCAL_MODELS_PATH" "$SPOTIFLOW_CACHE_DIR"
+printf 'Cellpose: %s\nSpotiflow: %s\n' "$CELLPOSE_LOCAL_MODELS_PATH" "$SPOTIFLOW_CACHE_DIR"
+```
+
+These exports apply to the current shell and its child processes. To reuse them
+in new interactive shells, add the two `export` lines to `~/.bashrc` for Bash or
+`~/.zshrc` for Zsh, then open a new terminal or source the corresponding file.
+Batch jobs and services may not read those files: export the variables in the
+job script or service environment. The installer does not change shell startup
+files. Restart an existing notebook kernel after setting its environment.
+
+Without these variables Cellpose uses `~/.cellpose/models` and Spotiflow uses
+`~/.spotiflow/models`. Spotiflow appends `models` to the configured directory
+unless it already ends in `models`. To reuse existing weights, point the variables
+to the existing caches instead of downloading again. Caches can be shared by
+CPU and GPU environments when they are accessible to the process.
+
+### Download the models
+
+With the environment active and the cache variables set, prefetch the default
+models on CPU:
+
+```bash
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 python - <<'PYCODE'
+from cellpose import models
+from spotiflow.model import Spotiflow
+
+cellpose_model = models.CellposeModel(gpu=False, model_type="nuclei")
+print("Cellpose weights:", cellpose_model.pretrained_model)
+Spotiflow.from_pretrained("smfish_3d", map_location="cpu")
+print("Spotiflow smfish_3d loaded")
+PYCODE
+```
+
+Cellpose downloads from `https://www.cellpose.org/models`; Spotiflow downloads
+from GitHub releases. Later runs reuse the cached weights. For offline use,
+transfer a compatible Cellpose 3 weights file and set `cellpose.pretrained_model`
+to its absolute path; for Spotiflow transfer the complete model folder and set
+`spotiflow.model_path`. See [Cellpose](tutorials/cellpose.md) and
+[Spotiflow](tutorials/spotiflow.md) for the `parameters.json` settings, other
+model choices, and execution examples.

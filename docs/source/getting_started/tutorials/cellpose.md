@@ -2,7 +2,7 @@
 
 ## Integrated Cellpose 3 backend
 
-Install and activate the [default environment](../quick_install.md). Choose a CPU or CUDA variant as described under [Environment](../../contributor/dev_env.md). Cellpose downloads model weights on first use; set `CELLPOSE_LOCAL_MODELS_PATH` before starting pyHiM to choose a cache, or use `pretrained_model` below to select local weights.
+Install and activate the [default environment](../quick_install.md). Choose a CPU or CUDA variant as described under [Environment](../../contributor/dev_env.md). Follow the [cache setup and model download instructions](../quick_install.md#models-and-configuration) before running Cellpose, or use `pretrained_model` below to select local weights.
 
 ### Configure parameters.json
 
@@ -63,7 +63,7 @@ describes each option. StarDist model settings are used only when selecting Star
 
 ### Run mask_3d
 
-From the experimental checkout, with its environment active and the model-cache
+From the repository, with its environment active and the model-cache
 variable set, use your normal dataset with TIFFs and `parameters.json`. Prepare
 alignment results first if needed:
 
