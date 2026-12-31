@@ -210,6 +210,7 @@ Documentation
    :hidden:
 
    reference/pyhim_class_diagram
+   reference/Chromatin_trace_table
    reference/infoList_comprehension
    reference/apidoc/modules
 
@@ -219,9 +220,6 @@ Documentation
 
    contributor/dev_env
    contributor/dev_installation
-   contributor/dependency_upgrade
-   contributor/cellpose3_spotiflow_environment
-   contributor/nvidia_gpu_environment
    contributor/coding_style
    contributor/dev_process
    contributor/good_commit

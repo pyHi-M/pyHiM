@@ -53,6 +53,14 @@ imageProcessing.segmentMasks3D module
    :undoc-members:
    :show-inheritance:
 
+imageProcessing.segmentation3D module
+-------------------------------------
+
+.. automodule:: imageProcessing.segmentation3D
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 imageProcessing.segmentSources3D module
 ---------------------------------------
 

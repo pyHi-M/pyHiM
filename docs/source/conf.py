@@ -17,6 +17,7 @@ nbsphinx_execute = "never"
 # Sphinx import all module with autodoc but don't need these modules to build API doc
 autodoc_mock_imports = [
     "pympler",
+    "traceratops",
     "apifish",
     "dask",
     "tqdm",
@@ -34,8 +35,8 @@ autodoc_mock_imports = [
     "seaborn",
     "roipoly",
     "cellpose",
-    "numpy",
-    "matplotlib",
+    "tensorflow",
+    "torch",
 ]
 
 sys.path.insert(0, os.path.abspath("../../src/"))
@@ -110,4 +111,54 @@ html_static_path = ["_static"]
 # To achieve this, use the myst_heading_anchors = DEPTH configuration option,
 # where DEPTH is the depth of header levels for which you wish to generate links.
 # https://myst-parser.readthedocs.io/en/latest/syntax/optional.html?highlight=anchor#auto-generated-header-anchors
-myst_heading_anchors = 2
+myst_heading_anchors = 4
+
+# The legacy NumPy-style docstrings contain descriptive type labels and
+# dataclasses-json-generated names that are not Python API cross-references.
+nitpicky = True
+nitpick_ignore = [
+    ("py:class", target)
+    for target in (
+        "2D np array",
+        "2D np array where each pixel contains the label of the mask segmented. Background: 0",
+        "A",
+        "Allow to save outputs",
+        "Boolean",
+        "CatchAllVar",
+        "Dask.Client",
+        "DataFrame",
+        "Dict with file_parts.",
+        "Dictionary",
+        "List of numpy ndarray",
+        "N-dimensional array",
+        "NPY 3D array",
+        "NPY int64 array",
+        "None.",
+        "Parameters Class",
+        "Parameters class",
+        "TYPE",
+        "Table",
+        "array-like",
+        "astropy Table",
+        "astropy.table.Table",
+        "class",
+        "dask CLient",
+        "dataclasses_json.mm.SchemaF",
+        "default 1.0",
+        "distributed.Client",
+        "figure handle",
+        "iterator",
+        "list of npy arrays",
+        "list of str",
+        "ndarray",
+        "np array",
+        "np.ndarray",
+        "npy array",
+        "numpy array",
+        "numpy.ndarray",
+        "optional",
+        "queue of futures matching the type of input.",
+        "sc_distance_table",
+        "string",
+    )
+]

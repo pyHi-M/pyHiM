@@ -476,33 +476,27 @@ class BuildTraces:
         matrix_params: MatrixParams,
     ):
         """
-        Main function that:
-            loads and processes barcode localization files and masks
-            initializes <cell_roi> class and assigns barcode localizations to masks
-            then constructs the single cell PWD matrix and outputs it together with the contact map and the N-map.
+        Load barcode localizations and masks, assign spots to masks, and write
+        per-cell pairwise-distance outputs.
 
         Parameters
         ----------
-        output_filename : string
-        self.current_param : Parameters Class
-        self.current_folder : string
-
-        self.pixel_size : dict, optional
-            pixel_size = {'x': pixelSizeXY,
-                        'y': pixelSizeXY,
-                        'z': pixel_size_z}
-            The default is 0.1 for x and y, 0.25 for z. Pixelsize in um
-
-        self.log_name_md : str, optional
-            Filename of Markdown output. The default is "log.md".
-        self.ndims : int, optional
-            indicates whether barcodes were localized in 2 or 3D. The default is 3.
-        self.mask_identifier:
+        output_filename : str
+            Name used for output files.
+        barcode_map : astropy.table.Table
+            Barcode localizations grouped by ROI.
+        data_path : str
+            Path to the dataset.
+        seg_params : SegmentationParams
+            Segmentation and mask settings.
+        acq_params : AcquisitionParams
+            Acquisition metadata.
+        matrix_params : MatrixParams
+            Pairwise-distance matrix settings.
 
         Returns
         -------
         None.
-
         """
 
         # indexes localization tables by ROI

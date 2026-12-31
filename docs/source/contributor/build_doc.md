@@ -32,8 +32,11 @@ We use *Sphinx* with these main extensions:
 - [napoleon](https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html) to support NumPy style docstring
 - [MyST](https://myst-parser.readthedocs.io/en/latest/sphinx/intro.html) to support Markdown-based documentation
 
+## Build locally
 
-#### How use reST directives in markdown with MyST
+Install Pandoc, create a Python 3.9 environment, and install `docs/requirements.txt` into it. Activate that environment and run `bash build_doc.sh` from the repository root. The strict Sphinx build writes `docs/build/html/index.html`. This matches the documentation workflow on `development` and `master`.
+
+### How use reST directives in markdown with MyST
 
 - **ReST:**
 
@@ -62,7 +65,7 @@ personalise_run
 ```
 ````
 
-#### Link a section from an other page
+### Link a section from an other page
 ```markdown
 [Build documentation locally](./dev_installation.md#build-documentation-locally)
 ```

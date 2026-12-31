@@ -1,52 +1,58 @@
 #!/usr/bin/env bash
-# Install Python 3.11 without replacing any existing environment.
+# Install into a NEW environment, alongside an existing pyHiM installation.
 set -euo pipefail
 
-usage() {
-    echo "Usage: bash install_pyhim_uv.sh [ENVIRONMENT_PATH]"
-    echo "Default: .venv in this checkout; relative paths are relative to this checkout."
-    echo "The destination must not exist. Requires Git and uv."
-}
-if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    usage
-    exit 0
-fi
-if (( $# > 1 )); then
-    usage >&2
+if [[ $# -gt 2 ]]; then
+    echo "Usage: $0 [new-environment-path] [cpu|cu118|cu128]" >&2
     exit 2
 fi
-PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-cd "$PYHIM_DIR"
-ENV_DIR="${1:-.venv}"
-[[ "$ENV_DIR" = /* ]] || ENV_DIR="$PYHIM_DIR/$ENV_DIR"
 
-# Refuse before invoking uv, including compatible environments and dangling links.
-if [[ -e "$ENV_DIR" || -L "$ENV_DIR" ]]; then
-    echo "Destination already exists: $ENV_DIR" >&2
-    if [[ -x "$ENV_DIR/bin/python" ]]; then
-        if ! env -u PYTHONPATH "$ENV_DIR/bin/python" -c \
-            'import sys; sys.exit(sys.version_info[:2] != (3, 11))'; then
-            echo "Its interpreter is incompatible; this installer requires Python 3.11." >&2
-        fi
-    fi
-    echo "Nothing changed. Choose a new path: bash install_pyhim_uv.sh .venv-py311-new" >&2
-    exit 1
+PYHIM_BACKEND="${2:-cpu}"
+if [[ "$PYHIM_BACKEND" != cpu && "$PYHIM_BACKEND" != cu118 && "$PYHIM_BACKEND" != cu128 ]]; then
+    echo "Backend must be cpu, cu118 or cu128" >&2
+    exit 2
 fi
-for prerequisite in git uv; do
-    if ! command -v "$prerequisite" >/dev/null 2>&1; then
-        echo "Missing $prerequisite. See docs/source/getting_started/quick_install.md." >&2
-        exit 1
-    fi
-done
 
-env -u PYTHONPATH uv python install 3.11
-env -u PYTHONPATH uv venv --python 3.11 "$ENV_DIR"
-PYTHON="$ENV_DIR/bin/python"
-env -u PYTHONPATH uv pip install --python "$PYTHON" -r requirements-py311-resolved.txt
-env -u PYTHONPATH uv pip check --python "$PYTHON"
-env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg "$PYTHON" -c \
-    'import numpy, scipy, astropy, bigfish, traceratops, pyHiM; from stardist.models import StarDist3D; from apifish.image import projection; print("Imports OK:", pyHiM.__file__, projection.__file__)'
-env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg "$ENV_DIR/bin/pyhim" --help
-printf '\nInstallation complete. Activate with:\nsource %q\n' "$ENV_DIR/bin/activate"
-echo "Run with: env -u PYTHONPATH pyhim --help"
-echo "See docs/source/getting_started/quick_install.md for the test dataset and suite."
+PYHIM_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PYHIM_TEST_ENV="${1:-.venv}"
+if [[ "${PYHIM_TEST_ENV}" != /* ]]; then
+    PYHIM_TEST_ENV="${PYHIM_DIR}/${PYHIM_TEST_ENV}"
+fi
+
+if [[ -e "${PYHIM_TEST_ENV}" || -L "${PYHIM_TEST_ENV}" ]]; then
+    echo "Refusing to overwrite existing path: ${PYHIM_TEST_ENV}" >&2
+    echo "Choose a new environment path; your working pyHiM environment is unchanged." >&2
+    exit 2
+fi
+if ! command -v uv >/dev/null 2>&1; then
+    echo "Install uv first: https://docs.astral.sh/uv/getting-started/installation/" >&2
+    exit 2
+fi
+
+# Use explicit paths, even when called with another environment already active.
+# PYTHONPATH/PYTHONHOME from a working installation must not shadow this checkout.
+unset PYTHONPATH PYTHONHOME
+cd "${PYHIM_DIR}"
+uv venv --python 3.11 "${PYHIM_TEST_ENV}"
+uv pip install --python "${PYHIM_TEST_ENV}/bin/python" \
+    --index-strategy unsafe-best-match \
+    -r "environments/py311-cellpose3-spotiflow-${PYHIM_BACKEND}.txt" -e "${PYHIM_DIR}"
+uv pip check --python "${PYHIM_TEST_ENV}/bin/python"
+
+CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg "${PYHIM_TEST_ENV}/bin/python" - <<'PY'
+from importlib.metadata import version
+
+from cellpose import models  # noqa: F401
+from spotiflow.model import Spotiflow  # noqa: F401
+from stardist.models import StarDist2D, StarDist3D  # noqa: F401
+
+for name in ("pyhim", "cellpose", "spotiflow", "torch", "tensorflow"):
+    print(f"{name}: {version(name)}")
+PY
+
+echo ""
+echo "Installed in: ${PYHIM_TEST_ENV}"
+echo "Activate with: source \"${PYHIM_TEST_ENV}/bin/activate\""
+echo "Test from ${PYHIM_DIR}:"
+echo "git submodule update --init --recursive"
+echo "env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg python -m pytest tests/ -q"

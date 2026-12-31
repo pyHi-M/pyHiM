@@ -41,7 +41,7 @@ A typical example can be find on [GitHub <img src="../../_static/getting_started
 ## Cellpose 3 mask segmentation
 
 The integrated backend requires the
-[Cellpose environment and weights setup](../quick_install.md#optional-cellpose-3-and-spotiflow-environments).
+[Cellpose environment and weights setup](../quick_install.md#models-and-configuration).
 Edit `parameters.json` manually to add the following:
 
 ```json

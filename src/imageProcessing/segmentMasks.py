@@ -400,55 +400,10 @@ def tessellate_masks(segm_deblend):
 
 
 def get_tessellation(xy, img_shape):
-    """
-    * runs the actual tessellation based on the xy position of the markers in an image of given shape
+    """Build a bounded Voronoi tessellation from marker coordinates.
 
-    # follow this tutorial
-    # https://hpaulkeeler.com/voronoi-dirichlet-tessellations/
-    # https://github.com/hpaulkeeler/posts/blob/master/PoissonVoronoi/PoissonVoronoi.py
-
-    # changes:
-    # added dummy points outside of the image corners (in quite some distance)
-    # they are supposed "catch" all the vertices that end up at infinity
-    # follows an answer given here
-    # https://stackoverflow.com/questions/20515554/colorize-voronoi-diagram/20678647#20678647
-
-    # Attributes
-    #    points ndarray of double, shape (npoints, ndim)
-    #        Coordinates of input points.
-    #
-    #    vertices ndarray of double, shape (nvertices, ndim)
-    #        Coordinates of the Voronoi vertices.
-    #
-    #    ridge_points ndarray of ints, shape (nridges, 2)
-    #        Indices of the points between which each Voronoi ridge lies.
-    #
-    #    ridge_vertices list of list of ints, shape (nridges, *)
-    #        Indices of the Voronoi vertices forming each Voronoi ridge.
-    #
-    #    regions list of list of ints, shape (nregions, *)
-    #        Indices of the Voronoi vertices forming each Voronoi region. -1 indicates vertex outside the Voronoi diagram.
-    #
-    #    point_region list of ints, shape (npoints)
-    #        Index of the Voronoi region for each input point. If qhull option “Qc” was not specified, the list will contain -1 for points that are not associated with a Voronoi region.
-    #
-    #    furthest_site
-    #        True if this was a furthest site triangulation and False if not.
-    #        New in version 1.4.0.
-
-    Parameters
-    ----------
-    xy : TYPE
-        DESCRIPTION.
-    img_shape : TYPE
-        DESCRIPTION.
-
-    Returns
-    -------
-    voronoi_data : TYPE
-        DESCRIPTION.
-
-
+    Dummy points outside the image bounds keep finite image regions from
+    extending to infinite Voronoi vertices.
     """
 
     x_center, y_center = np.array(img_shape) / 2
