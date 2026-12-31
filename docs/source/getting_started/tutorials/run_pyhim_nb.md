@@ -1,13 +1,13 @@
 # Tutorial for pyHiM notebook
 
 A Jupyter notebook combines explanatory text, executable code and its outputs.
-The following instructions create a dedicated Python 3.11 tutorial environment,
-separate from the one used for routine pyHiM runs.
+Create a dedicated environment for this tutorial to keep Jupyter and its
+dependencies separate from your regular pyHiM installation.
 
 ## Create a tutorial environment
 
-Install [Git and uv](../quick_install.md) first. From the root of your Python 3.11
-pyHiM checkout on Linux x86_64, choose an unused destination and run:
+Install [Git and uv](../quick_install.md) first. On Linux x86_64, open a
+terminal in the pyHiM repository and run:
 
 ```bash
 uv python install 3.11
@@ -20,15 +20,7 @@ env -u PYTHONPATH uv pip install --python .venv-tutorial/bin/python \
 env -u PYTHONPATH uv pip check --python .venv-tutorial/bin/python
 ```
 
-This uses the branch's recorded CPU package selection with Cellpose 3 and
-Spotiflow. The second command constrains shared packages to that selection while
-adding Jupyter; JupyterLab and ipykernel are resolved when installed. IPython
-8.18.1 is pinned because newer releases can require `typing-extensions` APIs
-that are absent from this stack’s pinned version. The environment is
-separate, but the editable pyHiM installation follows this checkout: switching
-branches changes the source seen by the tutorial kernel. Use a separate checkout
-if you need multiple source versions at the same time. Never reuse an existing
-environment path for these commands.
+This creates `.venv-tutorial` with the CPU environment, Cellpose, Spotiflow and Jupyter. Choose a new environment name if `.venv-tutorial` already exists. The environment uses the source in this checkout, so switching branches also changes the code used by the tutorial.
 
 Activate it and register the kernel:
 

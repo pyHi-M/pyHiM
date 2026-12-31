@@ -57,15 +57,7 @@ happens inside Spotiflow, so detections below that threshold are not exported.
 
 ## Weights and execution
 
-See the [installation guide](../quick_install.md#models-and-configuration) for complete cache setup and offline use. Weights download separately from the package through GitHub releases. Set a
-persistent cache with `export SPOTIFLOW_CACHE_DIR="$HOME/.cache/pyhim-spotiflow"`
-in `~/.bashrc` or `~/.zshrc`, and export it explicitly in batch jobs. Set it
-before Python starts. In the activated environment, prefetch with:
-
-```bash
-export SPOTIFLOW_CACHE_DIR="$HOME/.cache/pyhim-spotiflow"
-python -c 'from spotiflow.model import Spotiflow; Spotiflow.from_pretrained("smfish_3d", map_location="cpu")'
-```
+Download the model and configure its cache using the [installation guide](../quick_install.md#downloading-and-configuring-ai-models).
 
 For offline inference, transfer a complete compatible model folder and set
 `model_path`. Models must be 3D with one input and output channel. The detector
@@ -80,8 +72,7 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
 
 ## Main localization table and native coordinates
 
-The primary localization ECSV now appends `spotiflow_probability` to the existing
-schema, supplied by traceratops. This is the heatmap score at the detected peak,
+The localization ECSV includes `spotiflow_probability`, supplied by traceratops. This is the heatmap score at the detected peak,
 not a calibrated biological probability. StarDist/thresholding use NaN; SNR is
 not converted to confidence. Existing SNR, skew, object class, flux and other
 columns keep their meanings. The chromatin trace schema is unchanged. The updated
@@ -119,9 +110,7 @@ mode (SD 66.2 vs 12.3 nm and 99.5 vs 29.6 nm, respectively).
 For quantitative 3D tracing at this axial sampling, keep the default Gaussian
 refinement. Native mode still exports the learned subpixel coordinates and
 avoids Gaussian fitting, but the benchmark did not include execution logs, so
-the time saved is not quantified. A useful next diagnostic is signed native Z
-error against each spot's fractional position between retained Z planes.
-Compare on your own images with the same acquisition metadata and downstream
+the time saved is not quantified. Compare on your own images with the same acquisition metadata and downstream
 filters; use separate dataset copies because output table names are shared.
 
 By default, `coordinate_mode: "gaussian"` uses the native floating-point detections
@@ -157,17 +146,12 @@ crop offset restored. Detections rejected by measurement constraints remain in t
 audit with no UUID and status `measurement_rejected`. The audit is optional for
 routine tracing; scores are stored directly in the primary table.
 
-Biological validation, threshold calibration, and native-versus-Gaussian coordinate
-comparisons are deferred. Focused software checks verify identities, export and
-legacy schema compatibility without making accuracy claims.
+Evaluate model performance and threshold settings on your own images.
 
 
 ## Analyze or filter exported confidence
 
-Update the experimental environment from its lock to obtain the traceratops
-confidence tools. The pyHiM exporter also works with an older traceratops factory:
-it adds the probability column locally instead of rejecting an otherwise working
-installation. The updated traceratops is needed for these CLI options:
+The installed traceratops tools can analyze and filter localization confidence:
 
 ```bash
 localization_analyzer -L Localizations.ecsv -o quality.png
@@ -217,7 +201,7 @@ use the normal pyHiM logger and appear in the terminal and run log.
 
 ### Diagnose time spent outside the detector
 
-Each image now emits a `TIMING` summary with three non-overlapping top-level
+Each image emits a `TIMING` summary with three non-overlapping top-level
 wall times: `preprocessing`, `segmentation`, and `postprocessing`. These sum
 to `total` (apart from printed rounding). This applies to Spotiflow, StarDist
 and thresholding localization. Times are seconds, measured with a monotonic clock.

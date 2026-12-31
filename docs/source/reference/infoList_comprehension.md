@@ -92,8 +92,8 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |3D_contrast|"The fraction of the total (blended) source flux that a local peak must have (at any one of the multi-thresholds) to be considered as a separate object." ([photutils.segmentation.deblend_sources](https://photutils.readthedocs.io/en/stable/api/photutils.segmentation.deblend_sources.html))|
 |3D_lower_threshold|Set lower threshold for adjusting image levels|
 |3D_nlevels|"The number of multi-thresholding levels to use." ([photutils.segmentation.deblend_sources](https://photutils.readthedocs.io/en/stable/api/photutils.segmentation.deblend_sources.html))|
-|3D_psf_yx|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/development/apifish/detection/spot_modeling.py))|
-|3D_psf_z|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/development/apifish/detection/spot_modeling.py))|
+|3D_psf_yx|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/f7b661efa679a2d69150b2566204838efc0f16bd/apifish/identification/spot_modeling.py))|
+|3D_psf_z|"Radius of the spot, in nanometer. One value per spatial dimension (zyx or yx dimensions). If it's a scalar, the same radius is applied to every dimensions." ([apifish.detection.spot_modeling.fit_subpixel](https://github.com/apiFISH/apiFISH/blob/f7b661efa679a2d69150b2566204838efc0f16bd/apifish/identification/spot_modeling.py))|
 |3D_sigma|instance a 2D Gaussian filter kernel ([astropy.convolution.Gaussian2DKernel](https://docs.astropy.org/en/stable/api/astropy.convolution.Gaussian2DKernel.html))|
 |3D_threshold_over_std|Set threshold used to detect 3D sources|
 |3D_higher_threshold|Set higher threshold for adjusting image levels|
@@ -159,7 +159,7 @@ Cellpose uses grayscale 3D inference and its own normalization. Its 2D
 invalid model names and missing local weights files raise errors.
 
 Weights download separately from the package. Follow the
-[installation cache and first-download instructions](../getting_started/quick_install.md#models-and-configuration),
+[installation cache and first-download instructions](../getting_started/quick_install.md#downloading-and-configuring-ai-models),
 then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
 
 #### Spotiflow localization parameters

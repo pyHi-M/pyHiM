@@ -31,7 +31,7 @@ The development editor choice is up to you, we list here two editors suitable fo
 
 ## CPU and NVIDIA GPU environments
 
-The default installation uses CPU. On Linux x86_64, create a CUDA environment
+The default environment uses CPU for Cellpose and Spotiflow unless a GPU device is selected with a compatible CUDA environment. On Linux x86_64, create a CUDA environment
 in a new path with the installer from the repository root:
 
 ```bash
@@ -68,7 +68,7 @@ otherwise uses CPU, and `cuda` requires CUDA and reports an error if unavailable
 Preserve the visibility mask supplied by a scheduler, and do not set it to `-1`
 for a GPU run. See the [Cellpose](../getting_started/tutorials/cellpose.md) and
 [Spotiflow](../getting_started/tutorials/spotiflow.md) tutorials for complete
-settings and [model downloads](../getting_started/quick_install.md#models-and-configuration).
+settings and [model downloads](../getting_started/quick_install.md#downloading-and-configuring-ai-models).
 
 ### Verify and run on NVIDIA
 

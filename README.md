@@ -13,13 +13,11 @@ pyHiM has been published and is available as open-source here: pyHiM paper
 
 Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/stable/) and [tutorials](https://pyhim.readthedocs.io/en/stable/getting_started/tutorials.html) illustrating the main steps of pyHiM analysis pipeline.
 
-For Python 3.11, follow the canonical [uv installation guide](docs/source/getting_started/quick_install.md) for fresh installs, installation alongside Python 3.9, and migration. Before the migration merges, select `development-python3.11`; afterward use `development`. The stable Python 3.9 guide describes older releases; this migration does not announce a new PyPI release.
-
-The default Python 3.11 environment supports Cellpose 3 masks and Spotiflow localization. See the [environment choices](docs/source/contributor/dev_env.md), [Cellpose parameters](docs/source/getting_started/tutorials/cellpose.md), and [Spotiflow parameters and coordinate comparison](docs/source/getting_started/tutorials/spotiflow.md). The standard environment without these optional packages remains available.
+Install pyHiM using the [installation guide](docs/source/getting_started/quick_install.md). The default environment supports StarDist, Cellpose 3 and Spotiflow. See the [environment guide](docs/source/contributor/dev_env.md) for CPU and NVIDIA GPU setup, and the [Cellpose](docs/source/getting_started/tutorials/cellpose.md) and [Spotiflow](docs/source/getting_started/tutorials/spotiflow.md) tutorials for configuration.
 
 After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/stable/user_guide/pyhim_presentation.html) on how to use it.
 
-For development resolution and dependency updates, see [Developer installation](docs/source/contributor/dev_installation.md).
+For contributor setup, see [Developer installation](docs/source/contributor/dev_installation.md).
 
 ## Publications
 

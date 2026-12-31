@@ -20,7 +20,7 @@
 
 ## Basic run
 
-- Open a terminal (Linux) or a Anaconda Prompt (windows)
+- Open a terminal
 
 - Move to the input_directory :
 
@@ -28,10 +28,10 @@
 	cd input_directory
 	```
 
-- Activate your conda environment:
+- Activate the environment you installed from the pyHiM checkout:
 
   ```bash
-	conda activate pyHiM
+	source /path/to/pyHiM/.venv/bin/activate
 	```
 
 - To run the basic pyHiM pipeline :
