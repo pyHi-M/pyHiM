@@ -1,11 +1,6 @@
 # Spotiflow 3D localization
 
-Install the CPU, CUDA 11.8 or CUDA 12.8 variant of the
-[Python 3.11 Cellpose/Spotiflow environment](../../contributor/cellpose3_spotiflow_environment.md).
-The standard pyHiM Python 3.11 environment does not install Spotiflow and
-continues to provide the internal detector and StarDist. Older traceratops
-table factories are supported during export: pyHiM appends the probability
-column when missing. Update traceratops to use its new confidence filters/plots. Set `3Dmethod` in the
+Install the [default environment](../quick_install.md), choosing CPU or an NVIDIA variant as described in [Environment](../../contributor/dev_env.md). Set `3Dmethod` in the
 `segmentedObjects` section to `"spotiflow"`. Merge this example into your
 existing `parameters.json`; retain acquisition, alignment and PSF settings:
 
@@ -62,7 +57,7 @@ happens inside Spotiflow, so detections below that threshold are not exported.
 
 ## Weights and execution
 
-Weights download separately from the package through GitHub releases. Set a
+See the [installation guide](../quick_install.md#models-and-configuration) for complete cache setup and offline use. Weights download separately from the package through GitHub releases. Set a
 persistent cache with `export SPOTIFLOW_CACHE_DIR="$HOME/.cache/pyhim-spotiflow"`
 in `~/.bashrc` or `~/.zshrc`, and export it explicitly in batch jobs. Set it
 before Python starts. In the activated environment, prefetch with:

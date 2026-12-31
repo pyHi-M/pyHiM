@@ -15,7 +15,7 @@ Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/sta
 
 For Python 3.11, follow the canonical [uv installation guide](docs/source/getting_started/quick_install.md) for fresh installs, installation alongside Python 3.9, and migration. Before the migration merges, select `development-python3.11`; afterward use `development`. The stable Python 3.9 guide describes older releases; this migration does not announce a new PyPI release.
 
-Cellpose 3 masks and Spotiflow localization use separate Python 3.11 environments. See the [environment choices](docs/source/contributor/cellpose3_spotiflow_environment.md), [Cellpose parameters](docs/source/getting_started/tutorials/cellpose.md), and [Spotiflow parameters and coordinate comparison](docs/source/getting_started/tutorials/spotiflow.md). The standard environment without these optional packages remains available.
+The default Python 3.11 environment supports Cellpose 3 masks and Spotiflow localization. See the [environment choices](docs/source/contributor/dev_env.md), [Cellpose parameters](docs/source/getting_started/tutorials/cellpose.md), and [Spotiflow parameters and coordinate comparison](docs/source/getting_started/tutorials/spotiflow.md). The standard environment without these optional packages remains available.
 
 After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/stable/user_guide/pyhim_presentation.html) on how to use it.
 

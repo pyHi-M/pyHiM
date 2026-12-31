@@ -159,7 +159,7 @@ Cellpose uses grayscale 3D inference and its own normalization. Its 2D
 invalid model names and missing local weights files raise errors.
 
 Weights download separately from the package. Follow the
-[installation cache and first-download instructions](../getting_started/quick_install.md#optional-cellpose-3-and-spotiflow-environments),
+[installation cache and first-download instructions](../getting_started/quick_install.md#models-and-configuration),
 then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
 
 #### Spotiflow localization parameters

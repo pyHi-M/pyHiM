@@ -47,8 +47,9 @@ Most of the parameters are shared with ```mask_2d```, except for the following:
 ## Cellpose 3 backend
 
 Select `common.segmentedObjects.mask_3d_method: "cellpose"` to use the integrated
-CPU backend. See the [Cellpose tutorial](../../../getting_started/tutorials/cellpose.md)
-for the full `parameters.json` example, persistent cache setup, first weights
-download and execution commands. All options are listed in the
+Cellpose 3 backend. Choose the CPU environment or a documented CUDA environment
+for GPU inference. See the [Cellpose tutorial](../../../getting_started/tutorials/cellpose.md)
+for the full `parameters.json` example, model cache, weights download, device
+selection and execution commands. All options are listed in the
 [parameter reference](../../../reference/infoList_comprehension.md#cellpose-3-mask-parameters).
-StarDist remains the default backend.
+StarDist remains the default backend. The [environment guide](../../../contributor/dev_env.md) describes CPU and GPU setup.

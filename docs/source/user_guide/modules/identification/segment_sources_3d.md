@@ -22,3 +22,20 @@ pyhim -C localize_3d
 |Name shape|Quantity|Description|
 |---|---|---|
 |3D_segmented_barcode.ecsv|1||
+
+## Available 3D methods
+
+`common.segmentedObjects.3Dmethod` selects the spot detector independently from
+`mask_3d_method`:
+
+| `3Dmethod` | Output to pyHiM | Notes |
+|---|---|---|
+| `stardist` | 3D labeled volume | Default detector; retains the existing quality measurement and Gaussian fitting path. |
+| `thresholding` | 3D labeled volume | Existing intensity-based detector and Gaussian fitting path. |
+| `spotiflow` | Native point detections with scores | Included in the default environment; Gaussian fitting is on by default, while `coordinate_mode: "native"` exports learned subpixel coordinates directly. |
+
+The selectable backend is implemented in
+{doc}`Segmentation3D </reference/apidoc/imageProcessing>`.
+See the [Spotiflow tutorial](../../../getting_started/tutorials/spotiflow.md)
+for all `parameters.json` settings, environment choices, output columns and
+the measured native-versus-Gaussian comparison.
