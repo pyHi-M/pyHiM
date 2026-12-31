@@ -32,7 +32,7 @@ pyhim -C localize_3d
 |---|---|---|
 | `stardist` | 3D labeled volume | Default detector; retains the existing quality measurement and Gaussian fitting path. |
 | `thresholding` | 3D labeled volume | Existing intensity-based detector and Gaussian fitting path. |
-| `spotiflow` | Native point detections with scores | Uses the optional Spotiflow environment; Gaussian fitting is on by default, while `coordinate_mode: "native"` exports learned subpixel coordinates directly. |
+| `spotiflow` | Native point detections with scores | Included in the default environment; Gaussian fitting is on by default, while `coordinate_mode: "native"` exports learned subpixel coordinates directly. |
 
 The selectable backend is implemented in
 {doc}`Segmentation3D </reference/apidoc/imageProcessing>`.

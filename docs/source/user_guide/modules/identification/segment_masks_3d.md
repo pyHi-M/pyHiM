@@ -52,6 +52,4 @@ for GPU inference. See the [Cellpose tutorial](../../../getting_started/tutorial
 for the full `parameters.json` example, model cache, weights download, device
 selection and execution commands. All options are listed in the
 [parameter reference](../../../reference/infoList_comprehension.md#cellpose-3-mask-parameters).
-StarDist remains the default backend. The
-[environment guide](../../../contributor/cellpose3_spotiflow_environment.md)
-keeps this optional stack separate from the standard Python 3.11 environment.
+StarDist remains the default backend. The [environment guide](../../../contributor/dev_env.md) describes CPU and GPU setup.

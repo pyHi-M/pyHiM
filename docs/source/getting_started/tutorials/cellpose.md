@@ -2,7 +2,7 @@
 
 ## Integrated Cellpose 3 backend
 
-Install and activate one of the separate [Python 3.11 Cellpose/Spotiflow environments](../../contributor/cellpose3_spotiflow_environment.md): CPU by default, or `cu118`/`cu128` for the documented NVIDIA stacks. The standard pyHiM environment does not install Cellpose. Follow the [model-cache and first-download instructions](../quick_install.md#optional-cellpose-3-and-spotiflow-environments) to download `nuclei` weights. Cellpose weights are not part of the Python package. Set `CELLPOSE_LOCAL_MODELS_PATH` before starting pyHiM; use `pretrained_model` below to select local weights.
+Install and activate the [default environment](../quick_install.md). Choose a CPU or CUDA variant as described under [Environment](../../contributor/dev_env.md). Cellpose downloads model weights on first use; set `CELLPOSE_LOCAL_MODELS_PATH` before starting pyHiM to choose a cache, or use `pretrained_model` below to select local weights.
 
 ### Configure parameters.json
 
@@ -75,7 +75,7 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg OMP_NUM_THREADS=2 \
 
 The example forces CPU for a reproducible headless run. For GPU inference, use
 the matching CUDA environment and set `cellpose.device` to `"auto"` or
-`"cuda"`; see the [NVIDIA setup guide](../../contributor/nvidia_gpu_environment.md).
+`"cuda"`; see the [NVIDIA setup guide](../../contributor/dev_env.md).
 Existing alignment and Z subsampling are applied before segmentation. Touching
 Cellpose instances keep distinct labels.
 Outputs retain the normal 3D `*_3Dmasks.npy` arrays, 2D `*_Masks.npy` projections,

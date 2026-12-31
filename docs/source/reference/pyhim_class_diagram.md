@@ -46,7 +46,7 @@ effective backend settings before importing TensorFlow-dependent modules and
 calls `core.gpu_runtime` to prepare bundled CUDA libraries. CPU runs and
 StarDist-only runs skip this startup path. The Python API does not restart the
 calling process. See the {doc}`GPU runtime API <apidoc/core>`
-and [NVIDIA setup guide](../contributor/nvidia_gpu_environment.md).
+and [NVIDIA setup guide](../contributor/dev_env.md).
 
 ## Matching
 

@@ -63,9 +63,7 @@ dispatcher, but their settings and outputs remain independent:
 - Spotiflow uses Gaussian refinement by default; its native coordinate mode
   skips that fit and exports its learned subpixel coordinates.
 
-Per-label values can override the common settings. The standard Python 3.11
-environment retains StarDist and thresholding without installing Cellpose or
-Spotiflow. Those optional backends use separate environment locks. See the
+Per-label values can override the common settings. The default environment includes all these backends. See the
 [Cellpose tutorial](../getting_started/tutorials/cellpose.md),
 [Spotiflow tutorial](../getting_started/tutorials/spotiflow.md), and
 [3D architecture reference](../reference/pyhim_class_diagram.md#3d-backend-architecture).
