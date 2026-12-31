@@ -25,7 +25,7 @@ Choose your clone method between HTTPS or SSH key:
 
 ### 2. Switch on the documentation branch
 
-For pyHiM version 0.6.0, the online documentation is based on `development` branch:
+Use the branch matching the documentation you are editing. Stable documentation follows the released version tag. For upcoming changes, start from `development`:
 
 ```shell
 git checkout development

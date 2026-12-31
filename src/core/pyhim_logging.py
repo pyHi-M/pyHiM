@@ -95,7 +95,7 @@ def print_log(message, status="INFO"):
 
     Returns
     -------
-    None.
+    None
 
     """
 

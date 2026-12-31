@@ -107,13 +107,13 @@ def scatter_3d_image(image):
 
     Parameters
     ----------
-    image : numpy array
+    image : numpy.ndarray
         3D image.
 
     Returns
     -------
-    image_list_scattered :  List, dict, iterator, or queue of futures matching the type of input.
-        scattered image.
+    image_list_scattered :  list, dict, collections.abc.Iterator, or queue.Queue
+        Futures in a container matching the input.
 
     """
     number_planes = image.shape[0]
@@ -128,7 +128,7 @@ def reassemble_3d_image(client, futures, output_shape):
 
     Parameters
     ----------
-    client : dask CLient()
+    client : distributed.Client
         result of get_client()
     futures : []
         list of futures
@@ -137,7 +137,7 @@ def reassemble_3d_image(client, futures, output_shape):
 
     Returns
     -------
-    output : numpy array
+    output : numpy.ndarray
         contains reassembled 3D image.
 
     """
@@ -166,7 +166,7 @@ def preprocess_3d_image(x, lower_threshold, higher_threshold, parallel_execution
 
     Parameters
     ----------
-    x : numpy array
+    x : numpy.ndarray
         3D image.
     lower_threshold : float
         lower threshold for adjusting image levels.
@@ -175,7 +175,7 @@ def preprocess_3d_image(x, lower_threshold, higher_threshold, parallel_execution
 
     Returns
     -------
-    image : numpy array
+    image : numpy.ndarray
         pre-processed 3D image.
 
     """
@@ -203,7 +203,7 @@ def image_adjust(image, lower_threshold=0.3, higher_threshold=0.9999):
 
     Parameters
     ----------
-    image : numpy array
+    image : numpy.ndarray
         input 3D image.
     lower_threshold : float, optional
         lower threshold for adjusting image levels. The default is 0.3.
@@ -212,11 +212,11 @@ def image_adjust(image, lower_threshold=0.3, higher_threshold=0.9999):
 
     Returns
     -------
-    image1 : numpy array
+    image1 : numpy.ndarray
         adjusted 3D image.
-    hist1_before : numpy array
+    hist1_before : numpy.ndarray
         histogram of pixel intensities before adjusting levels.
-    hist1 : numpy array
+    hist1 : numpy.ndarray
         histogram of pixel intensities after adjusting levels.
     lower_cutoff : float
         lower cutoff used for thresholding.
@@ -263,7 +263,7 @@ def _remove_inhomogeneous_background(
 
     Parameters
     ----------
-    im : numpy array
+    im : numpy.ndarray
         input image.
     box_size : tuple of ints, optional
         size of box_size used for block decomposition. The default is (32, 32).
@@ -301,7 +301,7 @@ def _remove_inhomogeneous_background_2d(im, filter_size=(3, 3), background=False
 
     Parameters
     ----------
-    im : numpy array
+    im : numpy.ndarray
         2D input image.
     filter_size : tuple of ints, optional
         Size of gaussian filter used for smoothing results. The default is (3, 3).
@@ -311,7 +311,7 @@ def _remove_inhomogeneous_background_2d(im, filter_size=(3, 3), background=False
 
     Returns
     -------
-    numpy array
+    numpy.ndarray
         background subtracted 2D image.
 
     """
@@ -368,7 +368,7 @@ def _remove_inhomogeneous_background_3d_nodask(
 
     Parameters
     ----------
-    image_3d : ndarray
+    image_3d : numpy.ndarray
         Input image stack with shape ``(n_planes, ny, nx)``.
     box_size : tuple of int, optional
         Size of the box used by ``Background2D`` to estimate the local
@@ -390,10 +390,10 @@ def _remove_inhomogeneous_background_3d_nodask(
 
     Returns
     -------
-    output : ndarray
+    output : numpy.ndarray
         Background-corrected image stack with the same shape and dtype as
         ``image_3d``.
-    bkg_background : ndarray, optional
+    bkg_background : numpy.ndarray, optional
         Background image estimated for the last processed plane. Returned only
         when ``background=True``.
 
@@ -473,7 +473,7 @@ def _remove_inhomogeneous_background_3d(
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         input 3D image.
     box_size : tuple of ints, optional
         size of box_size used for block decomposition. The default is (32, 32).
@@ -482,7 +482,7 @@ def _remove_inhomogeneous_background_3d(
 
     Returns
     -------
-    output : numpy array
+    output : numpy.ndarray
         processed 3D image.
 
     """

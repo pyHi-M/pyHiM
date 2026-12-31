@@ -17,6 +17,7 @@ nbsphinx_execute = "never"
 # Sphinx import all module with autodoc but don't need these modules to build API doc
 autodoc_mock_imports = [
     "pympler",
+    "traceratops",
     "apifish",
     "dask",
     "tqdm",
@@ -34,8 +35,6 @@ autodoc_mock_imports = [
     "seaborn",
     "roipoly",
     "cellpose",
-    "numpy",
-    "matplotlib",
 ]
 
 sys.path.insert(0, os.path.abspath("../../src/"))
@@ -111,3 +110,27 @@ html_static_path = ["_static"]
 # where DEPTH is the depth of header levels for which you wish to generate links.
 # https://myst-parser.readthedocs.io/en/latest/syntax/optional.html?highlight=anchor#auto-generated-header-anchors
 myst_heading_anchors = 2
+
+# Sphinx 3.3 treats NumPy-style qualifiers as Python references. External
+# types are displayed by name without requiring network inventories.
+nitpicky = True
+nitpick_ignore = [
+    ("py:class", target)
+    for target in (
+        "optional",
+        "array-like",
+        "numpy.ndarray",
+        "distributed.Client",
+        "collections.abc.Iterator",
+        "queue.Queue",
+        "astropy.table.Table",
+        "pandas.DataFrame",
+        "photutils.segmentation.SegmentationImage",
+        "scipy.spatial.Voronoi",
+        "matplotlib.figure.Figure",
+        # Generated annotations from the real dataclasses-json decorators.
+        "A",
+        "CatchAllVar",
+        "dataclasses_json.mm.SchemaF",
+    )
+]

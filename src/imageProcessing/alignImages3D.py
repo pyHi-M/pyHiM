@@ -92,7 +92,7 @@ class Drift3D:
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -131,7 +131,7 @@ class Drift3D:
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -158,7 +158,7 @@ class Drift3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         print_log(f"""\nReference barcode: {self.reg_params.referenceFiducial}""")
@@ -186,7 +186,7 @@ class Drift3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -323,7 +323,7 @@ class Drift3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "register_local"

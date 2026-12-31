@@ -7,7 +7,7 @@
 
 *pyHiM* implements the analysis of multiplexed DNA-FISH data, as described in our [Hi-M paper](https://www.nature.com/articles/s41596-019-0269-9).
 
-pyHiM has been published and is available as open-source here: pyHiM paper
+pyHiM has been published and is available as open-source here: [pyHiM paper](https://link.springer.com/article/10.1186/s13059-024-03178-x)
 
 ## Documentation
 

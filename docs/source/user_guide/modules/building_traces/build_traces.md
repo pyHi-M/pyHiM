@@ -13,11 +13,15 @@ pyhim -C build_traces
 |Name shape|Quantity|Mandatory|Description|
 |---|---|---|---|
 |parameters.json|1|Yes|Parameter file.|
+| `localize_2d/data/localizations_2D_barcode.ecsv` or `localize_3d/data/localizations_3D_barcode.ecsv` | 1 per dimension | Yes | Aggregate localization table. |
+| `mask_2d/data/` or `mask_3d/data/` mask arrays | As needed | For masking | ROI/cycle masks and their corresponding source TIFFs. Clustering uses localization coordinates alone. |
+
+See [single-image processing and merging](merge_inputs.md) for per-image inputs.
 
 ## Outputs
 |Name shape|Quantity|Description|
 |---|---|---|
-||||
+| `tracing/data/Trace_*.ecsv` | One per ROI and applicable method/mask | Chromatin trace tables. |
 
 
 ## Relevant options

@@ -11,11 +11,16 @@ pyhim -C register_localizations
 |Name shape|Quantity|Mandatory|Description|
 |---|---|---|---|
 |parameters.json|1|Yes|Parameter file.|
+| `localize_2d/data/localizations_2D_barcode.ecsv` or `localize_3d/data/localizations_3D_barcode.ecsv` | 1 per dimension | Yes | Aggregate localization table. |
+| `register_local/data/shifts_block3D.ecsv` | 1 | Yes | Aggregate local shifts. |
+
+See [single-image processing and merging](merge_inputs.md) for per-image inputs.
 
 ## Outputs
 |Name shape|Quantity|Description|
 |---|---|---|
-||||
+| Input localization ECSV | 1 per processed table | Updated coordinates are saved in place. |
+| `*_version_N.ecsv` | 1 per processed table | Backup of the original localization table in the same directory. |
 
 ## Relevant options
 

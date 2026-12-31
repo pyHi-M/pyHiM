@@ -1,52 +1,65 @@
 # Tutorial for pyHiM notebook
 
-*A jupyter notebook is an interactive file where you can find both markdown text and executable code with its outputs displayed.*
+*A Jupyter notebook is an interactive file where you can find both explanatory text and executable code with its outputs displayed alongside it.*
 
-*The main pyHiM tutorial is in this format.*
+The main pyHiM tutorial is provided in this format. The steps below create a
+dedicated `uv` environment for the notebook. This keeps JupyterLab and tutorial
+packages separate from the environment you use for your normal pyHiM runs.
 
-## Install and configure JupyterLab
+## Create a dedicated tutorial environment
 
-1. Activate your [conda environment](../quick_install.md#create-conda-environment) for pyHiM:
+Install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) if it is
+not already available. From the root of a pyHiM checkout, create and activate a
+Python 3.9 environment named `.venv-tutorial`:
 
 ```sh
-conda activate pyHiM
+uv venv .venv-tutorial --python 3.9
 ```
 
+Activate it on Linux or macOS:
 
-```{note}
-Replace `pyHiM` by your `environment name` if you called it something else.
-```
-
-2. Install a tool to manage jupyter notebook like [JupyterLab: <img src="notebooks/_static/Download-Icon.png" width="50"/>](https://jupyter.org/install#jupyterlab)
 ```sh
-conda install jupyterlab
+source .venv-tutorial/bin/activate
 ```
 
-3. We recommend to create a specific kernel to run pyHiM on JupyterLab with the good environment:
+Or in Windows PowerShell:
 
+```powershell
+.venv-tutorial\Scripts\Activate.ps1
 ```
-conda install ipykernel
-ipython kernel install --user --name=pyHiM-kernel
-```
 
-## Open tutorial with JupyterLab
+Install the checked-out pyHiM source, the compatible traceratops release,
+JupyterLab, and the tutorial dependencies into this environment:
 
-1. To download and unzip the pyHiM notebook with its python file, [click here: <img src="notebooks/_static/Download-Icon.png" width="50"/>](https://minhaskamal.github.io/DownGit/#/home?url=https://github.com/pyHi-M/pyHiM/tree/development/docs/source/getting_started/tutorials/notebooks)
-
-2. Open a terminal inside your downloaded folder and activate your [conda environment](../quick_install.md#create-conda-environment) for pyHiM
 ```sh
-conda activate pyHiM
+uv pip install -e . "numpy==1.26.4"
+uv pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" "tensorflow==2.19.0" jupyterlab ipykernel "matplotlib-inline==0.1.7"
 ```
 
-3. Open pyHiM tutorial with JupiterLab (or jupyter notebook):
+The tested Python 3.9 stack uses NumPy 1.26.4 and Matplotlib 3.5.1.
+`matplotlib-inline` 0.1.7 is pinned because 0.2.x uses an `RcParams` API that
+Matplotlib 3.5.1 does not provide. NumPy 2.x is excluded by pyHiM's package
+metadata because the Matplotlib 3.5.1 binary extension is built against NumPy
+1.x.
+
+Register this environment as a Jupyter kernel and launch JupyterLab:
+
 ```sh
-jupyter-lab full_pyHiM_run.ipynb
+python -m ipykernel install --user --name pyhim-tutorial --display-name "pyHiM tutorial (Python 3.9)"
+jupyter lab
 ```
 
-4. Once you spin up a jupyter lab from the `pyHiM` environment, select the `pyHiM-kernel` (click on panel Kernel > Change Kernel...) to be able to run *pyHiM* functions.
+## Open and run the tutorial
+
+1. Download the {download}`notebook <notebooks/full_pyHiM_run.ipynb>` and the
+   {download}`plotting helper <notebooks/jupyter_functions_plots.py>` from this
+   documentation version. Keep both files in the same folder.
+
+2. In JupyterLab, open `full_pyHiM_run.ipynb` and select the kernel named
+   **pyHiM tutorial (Python 3.9)** from the Kernel menu.
+
+3. Run each cell with the Run button or `Shift+Enter`.
 
 ![select_kernel_screenshot](../../_static/select_kernel.png)
-
-5. Now you can follow the tutorial by running each cell with the `run` icon (or `Shift+Enter` on keyboard):
 
 ![run_notebook_screenshot](../../_static/run_notebook.png)

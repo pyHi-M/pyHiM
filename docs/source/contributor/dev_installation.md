@@ -145,31 +145,20 @@ If you get this error:
 You solve by running `pip install dask[complete] distributed --upgrade`.
 ```
 
-## Install **traceratops**
+## Install pyHiM and traceratops manually
 
-If you installed `pyHiM` using `uv` you can ignore this section as the bash script already installs traceratops.
-
-Otherwise run one of the following:
-
-### Latest master version [stable]
+Skip this step if you used the uv installer. For Conda or Mamba, activate
+`pyhim39` after creating the environment, then run this from the pyHiM checkout
+with Git installed:
 
 ```sh
-conda activate pyhim39
-cd $HOME/Repositories
-git clone https://github.com/pyHi-M/traceratops.git
-cd $HOME/Repositories/traceratops
-pip install -e .
+python -m pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1" -e .
+pyhim --help
 ```
 
-### Latest dev version [stable]
-
-```sh
-conda activate pyhim39
-cd $HOME/Repositories
-git clone git@github.com:pyHi-M/traceratops.git
-cd $HOME/Repositories/traceratops
-pip install -e ".[dev]"
-```
+Use traceratops v1.0.1 for this pyHiM release, including when testing the Python
+3.11 apiFISH setup above. See the [migration guide](../user_guide/modules/building_traces/traceratops_migration.md)
+for compatibility details.
 
 ## Install **apifish**
 
@@ -221,68 +210,28 @@ pytest tests/ -vv
 
 ---
 
-## Additional installation to generate documentation
-
-```sh
-conda install sphinx
-conda install -c conda-forge myst-parser
-conda install -c conda-forge sphinxcontrib-mermaid
-conda install -c conda-forge sphinx-panels
-conda install -c conda-forge sphinx_rtd_theme
-```
-Update `PYTHONPATH` env variable, for fileProcessing scripts documentation, by adding the following line to your local ~/.bashrc
-
-```sh
-export PYTHONPATH="$PYTHONPATH:$HOME/Repositories/pyHiM/src/fileProcessing"
-```
-
 ## Build documentation locally
-Install in your conda env:
-```bash
-pip install nbsphinx ipython sphinx-book-theme
-conda install pandoc
-```
-Generate documentation:
-```bash
-cd docs/
-make html
-```
-A `build/html/` folder has been created with a `index.html` file inside, open it with your favorite browser.
 
-## Script installation for super-computer centers (e.g. Meso-LR)
-
-To access the private repository of *pyHiM*, please first create an SSH key and put it in your keyring. Follow the steps described [here](https://docs.github.com/en/github/authenticating-to-github/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
-
-Then run the following automatic script:
+Use a fresh Python 3.9 environment and install Pandoc. For example, with Conda:
 
 ```sh
-#!/bin/bash
-
-# load conda
-module load  python/Anaconda/3-5.1.0
-
-# create environment and install packages
-conda create --name pyHiM python=3.7.2 dask numpy matplotlib astropy scikit-learn pandas
-conda activate pyHiM
-conda install photutils -c astropy
-pip install mrc roipoly tqdm stardist csbdeep pympler
-pip install --upgrade tensorflow
-
-# api-fish
-cd $HOME/Repositories
-git clone git@github.com:apiFISH/apiFISH.git
-cd apifish && git checkout development
-echo 'export PYTHONPATH="$PYTHONPATH:$HOME/Repositories/apiFISH"'  >> ~/.bashrc
-
-# clone pyHiM
-cd $HOME/Repositories
-git clone git@github.com:pyHi-M/pyHiM.git
-git checkout development
-
-# settings
-ln -s $HOME/Repositories/pyHiM/src/toolbox/file_handling/cleanHiM_run.py $HOME/bin/cleanHiM
-
+conda create -n pyhim-docs -c conda-forge python=3.9 pip pandoc
+conda activate pyhim-docs
+python -m pip install -r docs/requirements.txt
+sphinx-build -n -W --keep-going -b html docs/source docs/build/html
 ```
+
+Run these commands from the repository root and open `docs/build/html/index.html`
+to inspect the result. CI and Read the Docs use the same pinned requirements.
+Update `docs/requirements.in` to change dependencies, then resolve and pin them
+in a fresh Python 3.9 environment and rerun the strict build.
+
+## Installation on HPC systems
+
+Use the Python 3.9 uv or Conda environment above on your cluster. Check your
+cluster's module and GPU instructions before running the pipeline. For a Conda
+or Mamba environment, follow the manual pyHiM and traceratops installation step
+after activating the environment.
 
 ## Step to setup pre-commit in local
 - environment installation

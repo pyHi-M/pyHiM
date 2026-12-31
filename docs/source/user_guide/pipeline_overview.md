@@ -51,6 +51,9 @@ The default pipeline is composed of the following routines:
 10. [**build_traces:**](modules/building_traces/build_traces.md) Associates barcode coordinates with the relevant mask.
 11. [**build_matrix:**](modules/building_traces/build_matrices.md) Calculates the pairwise distance (PWD) matrix for each trace.
 
+For runs split across images, see [single-image processing and merging](modules/building_traces/merge_inputs.md)
+before processing the combined localization and registration tables.
+
 ```{note}
 You can find a description of all routines inside [next section](fundamental.md).
 ```
