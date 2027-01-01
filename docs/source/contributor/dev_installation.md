@@ -20,4 +20,26 @@ from the repository root:
 bash build_doc.sh
 ```
 
-Use a separate Python 3.9 environment for the documentation dependencies and install Pandoc.
+Run these commands from the repository root and open `docs/build/html/index.html`
+to inspect the result. CI and Read the Docs use the same pinned requirements.
+
+## Step to setup pre-commit in local
+- environment installation
+  `pip install pre-commit`
+
+- check if it's well installed
+  `pre-commit --version`
+
+- install command of the file ".pre-commit-config.yaml" inside ".git/hooks/pre-commit"
+  `pre-commit install`
+
+- fix strange issue or warning
+  `pre-commit autoupdate --repo https://github.com/pre-commit/pre-commit-hooks`
+
+- test pre-commit without any commit
+  `pre-commit run --all-files`
+
+- Update pre-commit file
+  - `pre-commit clean`
+  - `pre-commit autoupdate`
+  - `pre-commit install`
