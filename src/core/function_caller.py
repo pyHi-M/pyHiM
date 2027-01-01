@@ -533,7 +533,8 @@ def run_pattern(feat, f2p, reference_file, m_data_m):
     f2p : TifFile
         A file object with a `load` method.
         TODO: create a mother class `File` for TifFile to be generic with other type of data files
-    m_data_m : Allow to save outputs
+    m_data_m : core.data_manager.DataManager
+        Saves the pipeline outputs.
     """
     data = f2p.load()
 

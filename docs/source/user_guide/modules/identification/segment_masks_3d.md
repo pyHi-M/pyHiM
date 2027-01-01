@@ -43,6 +43,13 @@ Most of the parameters are shared with ```mask_2d```, except for the following:
 |stardist_basename| | Folder containing 2D and 3D AI models|
 |stardist_network3D| | Name of the 3D network|
 
+## Z sampling
+
+Mask segmentation keeps every `acquisition.zBinning`-th plane and can apply
+the global shift before segmenting. When that shift includes Z, the direct
+segmentation path rescales it for the binned volume. Mask segmentation does
+not use `zProject.zwindows`. For imported masks, set the actual XY and Z
+voxel sizes in [build_traces](../building_traces/build_traces.md).
 
 ## Cellpose 3 backend
 

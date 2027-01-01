@@ -233,7 +233,7 @@ class Mask3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -331,7 +331,7 @@ class Mask3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "mask_3d"
@@ -510,14 +510,14 @@ def plot_image_3d(image_3d, masks):
 
     Parameters
     ----------
-    image_3d : numpy array
+    image_3d : numpy.ndarray
         image in 3D.
     localizations : list
         list of localizations to overlay onto 3D image. The default is None.
 
     Returns
     -------
-    figure handle
+    matplotlib.figure.Figure
 
     """
 

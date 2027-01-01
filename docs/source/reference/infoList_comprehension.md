@@ -102,7 +102,7 @@ Each section in `common` represents a step of pyHiM processing. Parameters are d
 |3dAP_flux_min|Set threshold to keep a source detected in YZ|
 |3dAP_window|construct a YZ image by summing from xPlane-window:xPlane+window|
 |3DGaussianfitWindow|Set size of window in xy to extract 3D subVolume, in px. 3 means subvolume will be 7x7.|
-|3Dmethod|Select which segmentation method to use for the 3D source segmentation between `stardist`, `thresholding`, or `spotiflow`|
+|_3Dmethod|Select which segmentation method to use for the 3D source segmentation between `stardist`, `thresholding`, or `spotiflow`|
 
 
 #### Cellpose 3 mask parameters
@@ -151,7 +151,7 @@ Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
 `cellprob_threshold` is a model score threshold, not a calibrated probability.
 Anisotropy is computed from `acquisition.pixelSizeZ * acquisition.zBinning /
 acquisition.pixelSizeXY`. Use the correct acquisition values for your images.
-`3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
+`_3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
 to switch between `"stardist"` (default) and `"cellpose"`.
 
 Cellpose uses grayscale 3D inference and its own normalization. Its 2D
@@ -164,7 +164,7 @@ then the [Cellpose usage tutorial](../getting_started/tutorials/cellpose.md).
 
 #### Spotiflow localization parameters
 
-Set `common.segmentedObjects.3Dmethod` (or its barcode label override) to
+Set `common.segmentedObjects._3Dmethod` (or its barcode label override) to
 `"spotiflow"`. The nested `spotiflow` object accepts `model`, `model_path`,
 `prob_thresh`, `min_distance`, `subpix`, `coordinate_mode`, `device`, `max_tile_size`, and
 `window_radius`. See the [complete defaults, JSON example and coordinate semantics](../getting_started/tutorials/spotiflow.md).
@@ -178,7 +178,7 @@ are also saved separately in both modes. For example, merge this into the existi
 
 ```json
 {
-  "3Dmethod": "spotiflow",
+  "_3Dmethod": "spotiflow",
   "spotiflow": {
     "coordinate_mode": "native",
     "subpix": true

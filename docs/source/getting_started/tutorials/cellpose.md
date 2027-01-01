@@ -46,7 +46,7 @@ choices are:
 The settings belong inside `common.segmentedObjects`, as in the JSON above.
 For a DAPI-only change, put them under `labels.DAPI.segmentedObjects`; that
 label-specific object takes precedence over the common values. Do not put
-`mask_3d_method` under Spotiflow's `3Dmethod`: mask segmentation and spot
+`mask_3d_method` under Spotiflow's `_3Dmethod`: mask segmentation and spot
 localization are selected independently. Cellpose 3D does not use a
 `flow_threshold` option.
 
@@ -55,7 +55,7 @@ Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
 `cellprob_threshold` is a model score threshold, not a calibrated probability.
 Anisotropy is computed from `acquisition.pixelSizeZ * acquisition.zBinning /
 acquisition.pixelSizeXY`. Use the correct acquisition values for your images.
-`3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
+`_3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
 to switch between `"stardist"` (default) and `"cellpose"`.
 
 The complete [parameter reference](../../reference/infoList_comprehension.md#cellpose-3-mask-parameters)

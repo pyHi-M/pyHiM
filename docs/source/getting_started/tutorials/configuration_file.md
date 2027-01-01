@@ -74,7 +74,7 @@ Diameter is in XY pixels and should match your nuclei: a 6 µm nucleus at
 `cellprob_threshold` is a model score threshold, not a calibrated probability.
 Anisotropy is computed from `acquisition.pixelSizeZ * acquisition.zBinning /
 acquisition.pixelSizeXY`. Use the correct acquisition values for your images.
-`3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
+`_3Dmethod` controls localization, not mask segmentation; use `mask_3d_method`
 to switch between `"stardist"` (default) and `"cellpose"`.
 
 See the [parameter reference](../../reference/infoList_comprehension.md#cellpose-3-mask-parameters)
@@ -103,7 +103,7 @@ barcode label override), preserving your other settings:
 
 ```json
 {
-  "3Dmethod": "spotiflow",
+  "_3Dmethod": "spotiflow",
   "spotiflow": {
     "coordinate_mode": "native",
     "subpix": true

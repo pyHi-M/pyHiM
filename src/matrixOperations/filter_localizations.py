@@ -50,7 +50,7 @@ class FilterLocalizations:
 
         Returns
         -------
-        keep : Boolean
+        keep : bool
             True if the test is passed.
 
         """
@@ -62,12 +62,12 @@ class FilterLocalizations:
 
         Parameters
         ----------
-        barcode_map_roi : TYPE
+        barcode_map_roi : astropy.table.Table
             DESCRIPTION.
 
         Returns
         -------
-        None.
+        None
 
         """
 
@@ -121,7 +121,7 @@ class FilterLocalizations:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "filter_localizations"

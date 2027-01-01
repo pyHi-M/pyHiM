@@ -311,14 +311,14 @@ def tessellate_masks(segm_deblend):
 
     Parameters
     ----------
-    segm_deblend : TYPE
+    segm_deblend : photutils.segmentation.SegmentationImage
         Labeled mask.
 
     Returns
     -------
-    voronoi_data : TYPE
+    voronoi_data : scipy.spatial.Voronoi
         DESCRIPTION.
-    mask_voronoi : TYPE
+    mask_voronoi : numpy.ndarray
         DESCRIPTION.
 
     """
@@ -426,12 +426,13 @@ def segment_mask_inhomog_background(im, seg_params: SegmentationParams):
 
     Parameters
     ----------
-    im : 2D np array
+    im : numpy.ndarray
         image to be segmented.
 
     Returns
     -------
-    segm_deblend: 2D np array where each pixel contains the label of the mask segmented. Background: 0
+    segm_deblend : photutils.segmentation.SegmentationImage
+        Two-dimensional mask labels with zero for background.
 
     """
     # removes background
@@ -492,12 +493,15 @@ def segment_mask_stardist(im, seg_params: SegmentationParams):
 
     Parameters
     ----------
-    im : 2D np array
+    im : numpy.ndarray
         image to be segmented.
 
     Returns
     -------
-    segm_deblend: 2D np array where each pixel contains the label of the mask segmented. Background: 0
+    segm_deblend : photutils.segmentation.SegmentationImage
+        Two-dimensional mask labels with zero for background.
+    labeled : numpy.ndarray
+        Original StarDist labels before filtering.
 
     """
 
@@ -1015,7 +1019,7 @@ def _deblend_3d_segmentation(binary):
 
     Returns
     -------
-    None.
+    None
 
     """
 
@@ -1084,7 +1088,7 @@ def _deblend_3d_segmentation_advanced(binary):
 
     Returns
     -------
-    ndarray
+    numpy.ndarray
         Labeled 3D segmentation.
     """
 

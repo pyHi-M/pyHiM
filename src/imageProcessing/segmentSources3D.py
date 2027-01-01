@@ -178,14 +178,14 @@ class Localize3D:
 
         Parameters
         ----------
-        image_3d : numpy array
+        image_3d : numpy.ndarray
             image in 3D.
         localizations : list
             list of localizations to overlay onto 3D image. The default is None.
 
         Returns
         -------
-        figure handle
+        matplotlib.figure.Figure
 
         """
         window = self.p["windowDisplay"]
@@ -581,7 +581,7 @@ class Localize3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         now = datetime.now()
@@ -712,7 +712,7 @@ class Localize3D:
 
         Returns
         -------
-        None.
+        None
 
         """
         session_name = "localize_3d"
@@ -769,14 +769,14 @@ def get_mask_properties(
 
     Parameters
     ----------
-    segmented_image_3d : NPY 3D array
+    segmented_image_3d : numpy.ndarray
         labeled 3D image.
-    image_3d_aligned : NPY 3D array
+    image_3d_aligned : numpy.ndarray
         pre-processed 3D image.
 
     Returns
     -------
-    spots : NPY int64 array
+    spots : numpy.ndarray
         list of spots with the format: zyx
 
     """
@@ -888,9 +888,9 @@ def get_mask_properties_advanced(segmented_image_3d, image_3d_aligned):
 
     Parameters
     ----------
-    segmented_image_3d : ndarray
+    segmented_image_3d : numpy.ndarray
         Labeled 3D segmentation.
-    image_3d_aligned : ndarray
+    image_3d_aligned : numpy.ndarray
         Intensity image.
 
     Returns
@@ -973,9 +973,9 @@ def spot_quality_metrics(image_3d_aligned, mask_properties, return_indices=False
 
     Parameters
     ----------
-    image_3d_aligned : ndarray or str
+    image_3d_aligned : numpy.ndarray or str
         3D image or path to numpy file.
-    mask_properties : Table or DataFrame
+    mask_properties : astropy.table.Table or pandas.DataFrame
         Spot properties (bbox, centroid).
 
     Returns

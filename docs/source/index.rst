@@ -196,6 +196,7 @@ Documentation
    getting_started/quick_install
    getting_started/tutorials
    getting_started/typical_run
+   release_notes
 
 .. toctree::
    :caption: User Guide
@@ -212,6 +213,7 @@ Documentation
    reference/pyhim_class_diagram
    reference/Chromatin_trace_table
    reference/infoList_comprehension
+   reference/Chromatin_trace_table
    reference/apidoc/modules
 
 .. toctree::

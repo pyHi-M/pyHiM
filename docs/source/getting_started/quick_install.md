@@ -50,7 +50,7 @@ source .venv-gpu/bin/activate
 
 ### Environment activation
 
-Activate the chosen environment in each new terminal before running pyHiM. 
+Activate the chosen environment in each new terminal before running pyHiM.
 
 Activation makes the installed commands available without edits to shell startup files.
 

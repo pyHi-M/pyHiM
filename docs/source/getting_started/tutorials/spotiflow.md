@@ -1,6 +1,6 @@
 # Spotiflow 3D localization
 
-Install the [default environment](../quick_install.md), choosing CPU or an NVIDIA variant as described in [Environment](../../contributor/dev_env.md). Set `3Dmethod` in the
+Install the [default environment](../quick_install.md), choosing CPU or an NVIDIA variant as described in [Environment](../../contributor/dev_env.md). Set `_3Dmethod` in the
 `segmentedObjects` section to `"spotiflow"`. Merge this example into your
 existing `parameters.json`; retain acquisition, alignment and PSF settings:
 
@@ -8,7 +8,7 @@ existing `parameters.json`; retain acquisition, alignment and PSF settings:
 {
   "common": {
     "segmentedObjects": {
-      "3Dmethod": "spotiflow",
+      "_3Dmethod": "spotiflow",
       "spotiflow": {
         "model": "smfish_3d",
         "model_path": null,
@@ -39,11 +39,13 @@ Per-label overrides under `labels.barcode.segmentedObjects` take precedence.
 | `max_tile_size` | `null` | Optional positive integer tile-size limit to reduce inference memory |
 | `window_radius` | derived | Optional three integers >=2 in ZYX pixels for measurement windows |
 
-`3Dmethod: "spotiflow"` activates the model detector for `localize_3d`; the
-other backends remain available by setting `3Dmethod` back to `"stardist"` or
+`_3Dmethod: "spotiflow"` activates the model detector for `localize_3d`; the
+other backends remain available by setting `_3Dmethod` back to `"stardist"` or
 `"thresholding"`. Put the settings under `common.segmentedObjects`, as shown,
 or under `labels.barcode.segmentedObjects` to override only barcode defaults.
-The label-specific values take precedence. `mask_3d_method` is independent and
+The label-specific values take precedence. Some existing files use `3Dmethod`
+without the underscore. Update the existing key or replace it with
+`_3Dmethod`, and keep only one spelling in each settings block. `mask_3d_method` is independent and
 continues to control DAPI mask segmentation.
 
 By default, each measurement radius is twice the corresponding PSF radius divided

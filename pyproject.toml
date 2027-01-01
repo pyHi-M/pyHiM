@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyhim"
-version = "1.0.0.dev2"
+version = "1.1.0.dev0"
 description = "Pipeline and functions to analyse multiplexed DNA-FISH data"
 readme = "README.md"
 authors = [
@@ -43,7 +43,8 @@ dependencies = [
     "matplotlib >= 3.10.8, < 4; python_version >= '3.11'",
     "numba >= 0.54.1; python_version < '3.11'",
     "numba >= 0.59.1; python_version >= '3.11'",
-    "numpy >= 1.19.5; python_version < '3.11'",
+    # Matplotlib 3.5.1 requires NumPy 1.x.
+    "numpy >= 1.19.5, < 2; python_version < '3.11'",
     "numpy >= 1.24.3; python_version >= '3.11'",
     "photutils >= 1.1.0; python_version < '3.11'",
     # Photutils 2+ changes the DAOStarFinder output schema.

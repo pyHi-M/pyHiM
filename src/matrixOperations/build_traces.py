@@ -37,6 +37,7 @@ Single-cell results are combined together to calculate:
 import glob
 import os
 import uuid
+from pathlib import Path
 
 import numpy as np
 from apifish.image.io import read_array
@@ -274,7 +275,7 @@ class BuildTraces:
 
         Returns
         -------
-        coords : np array
+        coords : numpy.ndarray
             vector with coordinates in nanometers.
 
         """
@@ -293,7 +294,8 @@ class BuildTraces:
 
         Returns
         -------
-        sc_distance_table
+        None
+            Trace rows are appended to the instance table.
 
         """
         # sorts Table by cellID
@@ -355,7 +357,7 @@ class BuildTraces:
 
         Parameters
         ----------
-        files_in_folder : list of str
+        files_in_folder : list[str]
             list of TIF files to be explored.
 
         Returns
@@ -543,12 +545,11 @@ class BuildTraces:
 
                     self.trace_table.save(output_table_filename)
 
-                    filepath_split = output_table_filename.split(".")[0].split(os.sep)
-                    filepath_split.remove("data")
-                    filepath_without_data_folder = (os.sep).join(filepath_split)
+                    table_path = Path(output_table_filename)
+                    plot_base = str(table_path.parent.parent / table_path.stem)
                     # plots results
                     self.trace_table.plots_traces(
-                        [filepath_without_data_folder, "_traces_XYZ", ".png"],
+                        [plot_base, "_traces_XYZ", ".png"],
                         masks=self.masks,
                     )
 
@@ -609,9 +610,10 @@ class BuildTraces:
 
         Parameters
         ----------
-        coordinates : numpy array, float
+        coordinates : numpy.ndarray
             Matrix containing the xyz coordinates of barcodes.
-        distance_threshold : float, default 1.0
+        distance_threshold : float
+            Distance threshold, default 1.0.
             Distance threshold in pixels used to detect neighboring barcodes.
 
         Returns
@@ -741,12 +743,11 @@ class BuildTraces:
                 )
                 self.trace_table.save(output_table_filename)
 
-                filepath_split = output_table_filename.split(".")[0].split(os.sep)
-                filepath_split.remove("data")
-                filepath_without_data_folder = (os.sep).join(filepath_split)
+                table_path = Path(output_table_filename)
+                plot_base = str(table_path.parent.parent / table_path.stem)
                 # plots results
                 self.trace_table.plots_traces(
-                    [filepath_without_data_folder, "_traces_XYZ", ".png"],
+                    [plot_base, "_traces_XYZ", ".png"],
                     masks=self.masks,
                 )
 
@@ -768,13 +769,10 @@ class BuildTraces:
         table = LocalizationTable()
         barcode_map, self.unique_barcodes = table.load(file)
 
-        filepath_split = file.split(".")[0].split(os.sep)  # remove ext + split path
-        filepath_split.remove("data")
-        filepath_without_data_folder = (os.sep).join(filepath_split)
+        table_path = Path(file)
+        plot_base = str(table_path.parent.parent / table_path.stem)
 
-        table.plot_distribution_fluxes(
-            barcode_map, [filepath_without_data_folder, "_stats", ".png"]
-        )
+        table.plot_distribution_fluxes(barcode_map, [plot_base, "_stats", ".png"])
 
         print_log(f"$ {len(barcode_map)} localizations in {os.path.basename(file)}")
         if "3D" in os.path.basename(file):
@@ -806,14 +804,14 @@ class BuildTraces:
 
         Parameters
         ----------
-        current_param : class
+        current_param : core.parameters.Parameters
             Parameters
-        current_log : class
+        current_log : object
             logging class.
 
         Returns
         -------
-        None.
+        None
 
         """
         self.label = "barcode"

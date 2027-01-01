@@ -34,7 +34,7 @@ pyHiM CLI
 ```
 
 The mask selector is `common.segmentedObjects.mask_3d_method`; the spot
-detector selector is `common.segmentedObjects.3Dmethod`. They are independent
+detector selector is `common.segmentedObjects._3Dmethod`. They are independent
 and can also be overridden for individual labels. `Segmentation3D` returns the
 volume contract expected by the existing StarDist/thresholding pipelines and a
 `PointDetections3D` result for Spotiflow, preserving detector scores and point

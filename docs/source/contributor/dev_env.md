@@ -87,7 +87,7 @@ overrides for conflicting settings.
 {
   "mask_3d_method": "cellpose",
   "cellpose": {"device": "cuda"},
-  "3Dmethod": "spotiflow",
+  "_3Dmethod": "spotiflow",
   "spotiflow": {"device": "cuda"}
 }
 ```

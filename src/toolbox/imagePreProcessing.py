@@ -162,7 +162,7 @@ def main():
     # - defines run_parameters
     run_parameters = parse_arguments()
 
-    # - gets list of images in folder using wildcard, *tif by default
+    # - gets list of images in folder using wildcard, ``*tif`` by default
     if "None" in run_parameters["wildcard"]:
         extension = run_parameters["mode"]
         search_string = run_parameters["rootFolder"] + os.sep + "*." + extension
