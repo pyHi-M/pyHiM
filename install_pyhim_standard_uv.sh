@@ -42,7 +42,7 @@ done
 env -u PYTHONPATH uv python install 3.11
 env -u PYTHONPATH uv venv --python 3.11 "$ENV_DIR"
 PYTHON="$ENV_DIR/bin/python"
-env -u PYTHONPATH uv pip install --python "$PYTHON" -r requirements-py311-resolved.txt
+env -u PYTHONPATH uv pip install --python "$PYTHON" -r environments/requirements-py311-resolved.txt
 env -u PYTHONPATH uv pip check --python "$PYTHON"
 env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg "$PYTHON" -c \
     'import numpy, scipy, astropy, bigfish, traceratops, pyHiM; from stardist.models import StarDist3D; from apifish.image import projection; print("Imports OK:", pyHiM.__file__, projection.__file__)'
