@@ -18,8 +18,4 @@ pre-commit run --all-files
 `pre-commit install` enables the checks for future commits in this checkout.
 Run `pre-commit run --all-files` to check your changes before committing.
 
-## Build documentation locally
-
-Use a separate documentation environment. Install Pandoc and follow the
-[local documentation build instructions](build_doc.md#build-locally). Open
-`docs/build/html/index.html` to inspect the result.
+For documentation setup, see [Build locally](build_doc.md#build-locally).

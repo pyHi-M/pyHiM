@@ -1,7 +1,5 @@
 # How to document
 
-*[Build documentation locally](./dev_installation.md#build-documentation-locally)*
-
 ## Philosophy
 Our documentation is structured as follows:
 
@@ -15,26 +13,39 @@ Our documentation is structured as follows:
 | **User**      | Quickstart     | User guide    |
 | **Developer** | Contributor's guide | Reference |
 
-## Build documentation
-
-To build *pyHiM* documentation locally, we use [Sphinx](https://www.sphinx-doc.org/en/master/) which generates static, local HTML pages (see *Sphinx* section below). The documentation is automatically rebuilt by `readthedocs` using the github *pyHiM* source documentation files. This build of the documentation is hosted at [Read the Docs](https://readthedocs.org/) and available online.
-
-The documentation is placed in the `/docs` directory. Two types of documentations are provided by the developer:
-- Pure text files (preferably written in [markdown](https://www.markdownguide.org/basic-syntax/)).
-- [Docstring](https://www.python.org/dev/peps/pep-0257/) within the source code (using NumPy style). See section below for more information.
-
-### Sphinx
-
-*Sphinx* is a documentation generator. It's goal is to translate source documentation files into HTML static webpages. The default format for the documentation files is [reStructuredText (reST)](https://docutils.sourceforge.io/rst.html), however, *markdown* can also be used (see section below).
-
-We use *Sphinx* with these main extensions:
-- [autodoc](https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html) to automatically include documentation from docstring
-- [napoleon](https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html) to support NumPy style docstring
-- [MyST](https://myst-parser.readthedocs.io/en/latest/sphinx/intro.html) to support Markdown-based documentation
-
 ## Build locally
 
-Install Pandoc, create a Python 3.9 environment, and install `docs/requirements.txt` into it. Activate that environment and run `bash build_doc.sh` from the repository root. The strict Sphinx build writes `docs/build/html/index.html`. This matches the documentation workflow on `development` and `master`.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Pandoc](https://pandoc.org/installing.html). Pandoc renders the tutorial notebooks.
+On Debian or Ubuntu, install it with `sudo apt-get install pandoc`.
+
+From the repository root, create a dedicated environment for the documentation
+and build the HTML.
+
+```bash
+uv venv --python 3.11 .venv-docs
+uv pip sync --python .venv-docs/bin/python docs/requirements.txt
+bash build_doc.sh
+```
+
+uv can download Python 3.11 if needed. The script uses `.venv-docs` directly,
+so you can leave your regular pyHiM environment active. Open
+`docs/build/html/index.html` in your browser. The build treats Sphinx warnings as
+errors, including unresolved documentation references.
+
+For later builds, reuse the existing Python 3.11 environment by running
+`bash build_doc.sh` again. Repeat the sync command after
+`docs/requirements.txt` changes. Use `uv pip sync` only with the dedicated
+docs environment because it removes packages outside the requirements file.
+
+GitHub Actions runs the same commands. Read the Docs uses Python 3.11 and
+installs the same requirements. Both build the notebooks from their saved output.
+
+## Documentation sources
+
+Edit guide pages under `docs/source`. Sphinx also generates API pages from
+NumPy style docstrings using autodoc and Napoleon. MyST lets Markdown pages
+use Sphinx directives and cross-references.
 
 ### How use reST directives in markdown with MyST
 
@@ -67,7 +78,7 @@ personalise_run
 
 ### Link a section from an other page
 ```markdown
-[Build documentation locally](./dev_installation.md#build-documentation-locally)
+[Build documentation locally](./build_doc.md#build-locally)
 ```
 
 ## Document features
