@@ -1,6 +1,6 @@
-# Home made stardist model
+# StarDist models
 
-You can find instructions to train your own stardist model in different places:
+pyHiM includes trained StarDist models in `src/stardist_models` and selects them automatically. To use your own models, train them using one of these resources:
 - [StarDist GitHub page](https://github.com/stardist/stardist)
 - [ZeroCostDL4Mic Jupyter Notebooks for StarDist 2D](https://github.com/HenriquesLab/ZeroCostDL4Mic/blob/master/Colab_notebooks/StarDist_2D_ZeroCostDL4Mic.ipynb)
 - [ZeroCostDL4Mic Jupyter Notebooks for StarDist 3D](https://github.com/HenriquesLab/ZeroCostDL4Mic/blob/master/Colab_notebooks/StarDist_3D_ZeroCostDL4Mic.ipynb)
@@ -45,4 +45,4 @@ To run pyHiM with your models, you need to add `model_folder` path and the netwo
 
 With this example, pyHiM will use your stardist models during the `localize_2d` and `localize_3d` routines.
 
-But for the DAPI segmentation (`mask_2d` and `mask_3d`), pyHiM will always use the default built-in model.
+You can also configure a custom model for mask segmentation using the corresponding label settings. If the configured model is not found, pyHiM selects a bundled model.

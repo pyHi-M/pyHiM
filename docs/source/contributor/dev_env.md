@@ -3,20 +3,10 @@
 ## Source code
 
 Code and issues are hosted on GitHub in [pyHi-M/pyHiM repository](https://github.com/pyHi-M/pyHiM).
+
 If you want to contribute with code, checkout: [development process page](./dev_process.md).
 
-## Dependencies
-
-*pyHiM* relies on [apiFISH](https://github.com/apiFISH/apiFISH) for the 3D localization of barcodes. In future, more `pyHiM` common functions will be progressively moved to apiFISH to provide a commnon API for FISH-based analysis. If you develop *pyHiM*, you will need to install apiFISH using the following guide: [how work with apiFISH](./work_with_apifish.md).
-
-Main *pyHiM* dependencies:
-- [Astropy](https://www.astropy.org/)
-- [scikit-image](https://scikit-image.org/)
-- [starDist](https://github.com/stardist/stardist)
-
-Dependencies needed to locally build the `readthedocs` documentation website:
-- [Sphinx](https://www.sphinx-doc.org/en/master/)
-- [Read the Docs](https://readthedocs.org/)
+If you develop *pyHiM*, you will need to install apiFISH using the following guide: [how to work with apiFISH](./work_with_apifish.md).
 
 ## Development editor
 
@@ -29,57 +19,42 @@ The development editor choice is up to you, we list here two editors suitable fo
 - [`black`](https://pypi.org/project/black/): Linter to apply an auto format for [PEP8](https://www.python.org/dev/peps/pep-0008/).
 - [`pylint`](https://pypi.org/project/pylint/): A Python static code analysis tool.
 
-## CPU and NVIDIA GPU environments
+## Verify and run on NVIDIA GPUs
 
-The default installation uses CPU. On Linux x86_64, create a CUDA environment
-in a new path with the installer from the repository root:
+### Install and activate a CUDA environment
 
-```bash
-bash install_pyhim_uv.sh .venv-gpu cu128
-# Alternative for older GPUs: bash install_pyhim_uv.sh .venv-gpu cu118
-source .venv-gpu/bin/activate
-```
-
-The installer refuses existing paths. CUDA downloads require several GB and a
-compatible NVIDIA driver. The `cu128` wheels include Blackwell and Turing
-architectures; `cu118` does not support Blackwell. For CUDA 12.8 GA use driver
-570.26 or newer. `nvidia-smi` reports the driver capability, while the PyTorch
-wheel provides its CUDA runtime. A local CUDA toolkit is not required. GPU
-execution must be verified on each target machine.
-
-### Select the inference device
-
-Merge these selections into `common.segmentedObjects` in your existing
-`parameters.json`, retaining the other settings:
-
-```json
-{
-  "mask_3d_method": "cellpose",
-  "cellpose": {"device": "auto"},
-  "3Dmethod": "spotiflow",
-  "spotiflow": {"device": "auto"}
-}
-```
-
-`cpu` uses the CPU, `auto` selects a visible CUDA device when available and
-otherwise uses CPU, and `cuda` requires CUDA and reports an error if unavailable.
-`auto` chooses the first visible logical GPU; it does not reserve a GPU. Set
-`CUDA_VISIBLE_DEVICES` before starting Python if you need to choose a device.
-Preserve the visibility mask supplied by a scheduler, and do not set it to `-1`
-for a GPU run. See the [Cellpose](../getting_started/tutorials/cellpose.md) and
-[Spotiflow](../getting_started/tutorials/spotiflow.md) tutorials for complete
-settings and [model downloads](../getting_started/quick_install.md#models-and-configuration).
-
-### Verify and run on NVIDIA
-
-Activate the CUDA environment and check the driver and PyTorch installation.
-If a scheduler assigns the GPU, retain its `CUDA_VISIBLE_DEVICES` value. Otherwise,
-optionally set it to an appropriate GPU UUID shown by `nvidia-smi -L`.
+Use the `cu128` environment for CUDA 12.8, including Blackwell GPUs. Use
+`cu118` for compatible older GPUs. Both require a compatible NVIDIA driver.
+For CUDA 12.8 GA, use driver 570.26 or newer. From the repository root, activate
+the environment you created in the [installation guide](../getting_started/quick_install.md#nvidia-gpu-with-cellpose-or-spotiflow):
 
 ```bash
 source .venv-gpu/bin/activate
 nvidia-smi
-# Optional outside a scheduler: export CUDA_VISIBLE_DEVICES="GPU-YOUR-GPU-UUID"
+```
+
+### Select a GPU
+
+If a scheduler assigns your GPU, use its `CUDA_VISIBLE_DEVICES` setting. On an
+unmanaged machine, list the devices and copy the full UUID of the GPU you want:
+
+```bash
+nvidia-smi --query-gpu=index,name,uuid --format=csv
+# Replace the placeholder with the UUID from the listing, including GPU-.
+export CUDA_VISIBLE_DEVICES="GPU-your-uuid"
+```
+
+Run the export in the same terminal or job script that launches pyHiM. When only
+one GPU is visible, PyTorch calls it `cuda:0` regardless of its host index.
+On an unmanaged machine, use `unset CUDA_VISIBLE_DEVICES` to restore access to
+all GPUs if you previously set it. A value of `-1` hides the GPUs.
+
+### Verify PyTorch on the selected GPU
+
+Run this check in the same terminal. It prints the selected device and tests
+2D and 3D GPU operations. The library path changes apply only to this check.
+
+```bash
 env -u PYTHONPATH -u LD_LIBRARY_PATH -u LD_PRELOAD python - <<'PYCODE'
 import torch
 
@@ -99,29 +74,40 @@ for ndim in (2, 3):
 PYCODE
 ```
 
-These checks confirm PyTorch can execute simple operations on the selected GPU;
-they do not verify model accuracy or the full pyHiM pipeline. Next, with models
-cached and `parameters.json` configured as above, run on a representative dataset:
+### Configure and run pyHiM
+
+Download the models and set the cache paths in the terminal or job script that
+will run pyHiM. [Model setup](../getting_started/quick_install.md#downloading-and-configuring-ai-models)
+
+Merge these entries into the existing `common.segmentedObjects` object in
+`parameters.json`. Set the entries for the backend you use, and check any label
+overrides for conflicting settings.
+
+```json
+{
+  "mask_3d_method": "cellpose",
+  "cellpose": {"device": "cuda"},
+  "3Dmethod": "spotiflow",
+  "spotiflow": {"device": "cuda"}
+}
+```
+
+`"cuda"` requires a GPU. Use `"auto"` to allow CPU fallback if CUDA is
+unavailable, or `"cpu"` to force CPU use.
+
+For these CLI runs, set `PYHIM_TENSORFLOW_CPU=1` to keep TensorFlow and StarDist
+on CPU while Cellpose and Spotiflow use PyTorch on the GPU. The CUDA installer
+provides the PyTorch runtime. TensorFlow GPU execution requires a separate
+compatible setup. `MPLBACKEND=Agg` enables plotting on a headless machine.
+Activate the CUDA environment and set these variables before starting pyHiM.
+The CLI configures its CUDA library paths for the selected PyTorch backend.
 
 ```bash
-# Keep TensorFlow on CPU while PyTorch uses the selected GPU.
 export PYHIM_TENSORFLOW_CPU=1
 env -u PYTHONPATH MPLBACKEND=Agg pyhim -F /absolute/path/to/dataset -C mask_3d
 env -u PYTHONPATH MPLBACKEND=Agg pyhim -F /absolute/path/to/dataset -C localize_3d
 ```
 
-Watch `nvidia-smi` during inference and check each backend's logged device.
-The commands require the usual input data and preprocessing. Lower Cellpose
-`batch_size` or Spotiflow `max_tile_size` if GPU memory is insufficient.
-`auto` does not retry on CPU after an out-of-memory or kernel error. Repeat the
-checks for each type of GPU you intend to use.
-
-### TensorFlow and StarDist
-
-The CUDA environments support PyTorch inference for Cellpose and Spotiflow.
-Set `PYHIM_TENSORFLOW_CPU=1` for these pyHiM CLI runs so TensorFlow and StarDist
-stay on CPU; TensorFlow GPU execution has separate CUDA and cuDNN requirements.
-Start a fresh process: the setting cannot undo TensorFlow initialization in an
-existing notebook kernel. The CLI prepares its CUDA library paths for selected
-PyTorch GPU backends. Python API calls do not restart the caller, which must
-provide a compatible library search path before importing TensorFlow.
+Run the command for your backend on a dataset with the required preprocessing
+outputs. Confirm the backend logs report `cuda` and monitor GPU usage with
+`nvidia-smi` in another terminal. Repeat the check on each GPU type you use.
