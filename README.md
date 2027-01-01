@@ -13,11 +13,11 @@ pyHiM has been published and is available as open-source here: [pyHiM paper](htt
 
 Find the full documentation in [ReadtheDocs](https://pyhim.readthedocs.io/en/stable/) and [tutorials](https://pyhim.readthedocs.io/en/stable/getting_started/tutorials.html) illustrating the main steps of pyHiM analysis pipeline.
 
-To install, please follow the instructions [here](https://pyhim.readthedocs.io/en/stable/getting_started/quick_install.html).
+Install pyHiM using the [installation guide](docs/source/getting_started/quick_install.md). The default environment supports StarDist, Cellpose 3 and Spotiflow. See the [environment guide](docs/source/contributor/dev_env.md) for CPU and NVIDIA GPU setup, and the [Cellpose](docs/source/getting_started/tutorials/cellpose.md) and [Spotiflow](docs/source/getting_started/tutorials/spotiflow.md) tutorials for configuration.
 
 After you installed *pyHiM*, you may want to consult a [guide](https://pyhim.readthedocs.io/en/stable/user_guide/pyhim_presentation.html) on how to use it.
 
-If you are a developer, follow instructions [here](https://pyhim.readthedocs.io/en/stable/contributor/dev_env.html).
+For contributor setup, see [Developer installation](docs/source/contributor/dev_installation.md).
 
 ## Publications
 

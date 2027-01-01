@@ -54,6 +54,23 @@ The default pipeline is composed of the following routines:
 For runs split across images, see [single-image processing and merging](modules/building_traces/merge_inputs.md)
 before processing the combined localization and registration tables.
 
+## Selectable 3D segmentation backends
+
+The `mask_3d` and `localize_3d` routines share the `Segmentation3D` algorithm
+dispatcher, but their settings and outputs remain independent:
+
+- `common.segmentedObjects.mask_3d_method` chooses `stardist` (default) or
+  `cellpose` for 3D masks.
+- `common.segmentedObjects._3Dmethod` chooses `stardist` (default),
+  `thresholding`, or `spotiflow` for 3D spot detection.
+- Spotiflow uses Gaussian refinement by default; its native coordinate mode
+  skips that fit and exports its learned subpixel coordinates.
+
+Per-label values can override the common settings. The default environment includes all these backends. See the
+[Cellpose tutorial](../getting_started/tutorials/cellpose.md),
+[Spotiflow tutorial](../getting_started/tutorials/spotiflow.md), and
+[3D architecture reference](../reference/pyhim_class_diagram.md#3d-backend-architecture).
+
 ```{note}
 You can find a description of all routines inside [next section](fundamental.md).
 ```

@@ -211,6 +211,7 @@ Documentation
    :hidden:
 
    reference/pyhim_class_diagram
+   reference/Chromatin_trace_table
    reference/infoList_comprehension
    reference/Chromatin_trace_table
    reference/apidoc/modules

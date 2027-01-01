@@ -1,0 +1,16 @@
+# CUDA 12.8 supports Blackwell sm_120 and Turing sm_75.
+# Retain the CPU scientific stack except dependencies coupled to the ML upgrade.
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
+tensorflow==2.15.1
+keras==2.15.0
+tensorboard==2.15.2
+tensorflow-estimator==2.15.0
+tensorflow-addons==0.23.0
+ml-dtypes==0.3.2
+# Keep inherited JAX packages compatible with TensorFlow 2.15 ml-dtypes.
+jax==0.4.23
+jaxlib==0.4.23
+typing-extensions==4.15.0
+# Python 3.11 revision removing unused pretrained U-Net loaders and TF constraints.
+apifish @ git+https://github.com/apiFISH/apiFISH.git@da539a46f0a7e4d0c239a23c4f26596ce7197c73

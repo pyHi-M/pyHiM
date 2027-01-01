@@ -33,7 +33,7 @@ The PNG file is a representation of the raw image and the segmented objects.
 
 The NPY file is a 3D labeled numpy array containing the segmented objects. The file name is constructed using the original root filename with the tag `_3Dmasks`.
 
-_Warning_: This mode operates in 3D, therefore the Startdist network provided **must be** in 3D.
+For the StarDist backend, the supplied network must be a 3D model.
 
 ## Relevant options
 Most of the parameters are shared with ```mask_2d```, except for the following:
@@ -50,3 +50,13 @@ the global shift before segmenting. When that shift includes Z, the direct
 segmentation path rescales it for the binned volume. Mask segmentation does
 not use `zProject.zwindows`. For imported masks, set the actual XY and Z
 voxel sizes in [build_traces](../building_traces/build_traces.md).
+
+## Cellpose 3 backend
+
+Select `common.segmentedObjects.mask_3d_method: "cellpose"` to use the integrated
+Cellpose 3 backend. Choose the CPU environment or a documented CUDA environment
+for GPU inference. See the [Cellpose tutorial](../../../getting_started/tutorials/cellpose.md)
+for the full `parameters.json` example, model cache, weights download, device
+selection and execution commands. All options are listed in the
+[parameter reference](../../../reference/infoList_comprehension.md#cellpose-3-mask-parameters).
+StarDist remains the default backend. The [environment guide](../../../contributor/dev_env.md) describes CPU and GPU setup.

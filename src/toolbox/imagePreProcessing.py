@@ -13,7 +13,7 @@ Created on Sun Feb 28 13:44:47 2021
 
 Steps:
     - defines run_parameters
-    - gets list of images in folder using wildcard, ``*tif`` by default
+    - gets images using a wildcard such as ``*.tif`` by default
     - loads iteratively images and applies operations described above
     - saves output
 
@@ -30,7 +30,7 @@ from datetime import datetime
 import numpy as np
 from dask.distributed import Client, LocalCluster
 from skimage import exposure, io
-from tifffile import imsave
+from tifffile import imwrite as imsave
 from tqdm import tqdm
 
 from core.saving import save_image_as_blocks

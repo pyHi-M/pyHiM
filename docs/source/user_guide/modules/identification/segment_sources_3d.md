@@ -11,13 +11,16 @@ file, and the global shift dictionary (by default `register_global/data/shifts.j
 
 ## Detection and quality measurements
 
-Set `segmentedObjects._3Dmethod` to `stardist` to use the configured StarDist
-model, or `thresholding` for intensity-based segmentation. Thresholding uses
+Set `common.segmentedObjects._3Dmethod` to `stardist` (default),
+`thresholding`, or `spotiflow`. StarDist and thresholding return labeled
+volumes. Spotiflow returns point detections with confidence scores and uses
+Gaussian refinement by default. See the [Spotiflow tutorial](../../../getting_started/tutorials/spotiflow.md)
+for model and coordinate settings. Thresholding uses
 `_3D_threshold_over_std`, `_3D_sigma`, and `_3D_boxSize` for background and
 signal separation, and `_3D_area_min`, `_3D_area_max`, `_3D_nlevels`, and
 `_3D_contrast` for component selection and deblending.
 
-The routine further separates touching 3D components before measuring candidate
+For labeled volumes, the routine further separates touching 3D components before measuring candidate
 patches. It skips undersized patches and invalid centroids. Within each valid
 patch it uses an Otsu threshold to measure foreground around the centroid.
 `object_class` is 1 when the centroid falls in a foreground component and 0

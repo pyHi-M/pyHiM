@@ -2,7 +2,34 @@
 
 ## [Unreleased]
 
-Development changes for the next release will be recorded here.
+### Added
+
+- Cellpose 3.1.1.3 for 3D mask segmentation and Spotiflow 0.6.5 for 3D spot
+  localization. Select the backend, model and device in `parameters.json`.
+- Spotiflow confidence scores and optional native subpixel coordinates.
+  Gaussian refinement remains the default. The Spotiflow tutorial compares
+  coordinate accuracy with and without refinement.
+- NVIDIA environments with CUDA 11.8 or 12.8 for the PyTorch backends.
+  pyHiM prepares the CUDA libraries before loading TensorFlow. The GPU guide
+  explains device selection and how to keep TensorFlow and StarDist on CPU.
+- Per-image timing for preprocessing, detection and postprocessing.
+
+### Changed
+
+- The uv installer now uses Python 3.11 and includes Cellpose and Spotiflow in
+  the default CPU environment. A separate CPU installer omits both packages.
+  The default environment includes compatible apiFISH and traceratops versions.
+  See the [installation guide](docs/source/getting_started/quick_install.md)
+  for environment choices, pretrained models and older Python 3.9 installations.
+- StarDist remains the default 3D mask and spot detector. Select Cellpose or
+  Spotiflow in the configuration file to use the new backends.
+- Documentation builds and the standalone Jupyter tutorial environment use
+  Python 3.11.
+
+### Fixed
+
+- 3D watershed deblending computes distances across the whole volume so
+  splitting work into chunks cannot drop spots at chunk boundaries.
 
 ## [1.0.0] - 2026-12-30
 

@@ -5,21 +5,13 @@ generates matrices with `pyhim -C build_matrix`. Standalone post-processing
 commands now come from traceratops. Run them directly in the same environment
 as pyHiM.
 
-## Install the compatible release
+## Choose the compatible traceratops version
 
-Use traceratops **v1.0.1** with this release of pyHiM. It supports the Python 3.9
-environment used by the pyHiM installer. PyPI currently offers traceratops 2,
-which requires Python 3.11 or newer. Install Git and fetch the v1.0.1 tag
-explicitly if you are adding traceratops to an existing pyHiM environment:
-
-```sh
-python -m pip install "traceratops @ git+https://github.com/pyHi-M/traceratops.git@v1.0.1"
-trace_analyzer --help
-```
-
-The [pyHiM uv installer](../../../contributor/dev_installation.md#installation-using-uv)
-installs that tag automatically. See the [v1.0.1 trace command documentation](https://github.com/pyHi-M/traceratops/blob/v1.0.1/docs/source/scripts/trace.md)
-for usage and supported options.
+The current Python 3.11 installer includes traceratops. For pyHiM 1.0 and
+Python 3.9, follow the [older-version installation instructions](../../../getting_started/quick_install.md#environment-for-python-39-older-versions-of-pyhim)
+to install traceratops v1.0.1. Run `trace_analyzer --help` in your active environment
+to check the command. See the [v1.0.1 trace command documentation](https://github.com/pyHi-M/traceratops/blob/v1.0.1/docs/source/scripts/trace.md)
+for usage with that release.
 
 ## Command replacements
 

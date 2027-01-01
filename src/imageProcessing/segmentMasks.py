@@ -91,7 +91,6 @@ def _show_image_sources(
         y,
         c=flux,
         s=50,
-        facecolors="none",
         cmap="jet",
         marker="x",
         vmin=vmin,
@@ -401,55 +400,10 @@ def tessellate_masks(segm_deblend):
 
 
 def get_tessellation(xy, img_shape):
-    """
-    * runs the actual tessellation based on the xy position of the markers in an image of given shape
+    """Build a bounded Voronoi tessellation from marker coordinates.
 
-    # follow this tutorial
-    # https://hpaulkeeler.com/voronoi-dirichlet-tessellations/
-    # https://github.com/hpaulkeeler/posts/blob/master/PoissonVoronoi/PoissonVoronoi.py
-
-    # changes:
-    # added dummy points outside of the image corners (in quite some distance)
-    # they are supposed "catch" all the vertices that end up at infinity
-    # follows an answer given here
-    # https://stackoverflow.com/questions/20515554/colorize-voronoi-diagram/20678647#20678647
-
-    # Attributes
-    #    points ndarray of double, shape (npoints, ndim)
-    #        Coordinates of input points.
-    #
-    #    vertices ndarray of double, shape (nvertices, ndim)
-    #        Coordinates of the Voronoi vertices.
-    #
-    #    ridge_points ndarray of ints, shape (nridges, 2)
-    #        Indices of the points between which each Voronoi ridge lies.
-    #
-    #    ridge_vertices list of list of ints, shape (nridges, ``*``)
-    #        Indices of the Voronoi vertices forming each Voronoi ridge.
-    #
-    #    regions list of list of ints, shape (nregions, ``*``)
-    #        Indices of the Voronoi vertices forming each Voronoi region. -1 indicates vertex outside the Voronoi diagram.
-    #
-    #    point_region list of ints, shape (npoints)
-    #        Index of the Voronoi region for each input point. If qhull option “Qc” was not specified, the list will contain -1 for points that are not associated with a Voronoi region.
-    #
-    #    furthest_site
-    #        True if this was a furthest site triangulation and False if not.
-    #        New in version 1.4.0.
-
-    Parameters
-    ----------
-    xy : numpy.ndarray
-        DESCRIPTION.
-    img_shape : tuple
-        DESCRIPTION.
-
-    Returns
-    -------
-    voronoi_data : scipy.spatial.Voronoi
-        DESCRIPTION.
-
-
+    Dummy points outside the image bounds keep finite image regions from
+    extending to infinite Voronoi vertices.
     """
 
     x_center, y_center = np.array(img_shape) / 2
@@ -826,7 +780,11 @@ def segment_masks(
             detected_spots = []
             for result in results:
                 detected_spots.append(len(result))
-                barcodes_coordinates = vstack([barcodes_coordinates, result])
+                # Each source table carries its own Photutils creation date.
+                # Keep the latest table's metadata when combining detections.
+                barcodes_coordinates = vstack(
+                    [barcodes_coordinates, result], metadata_conflicts="silent"
+                )
 
                 # saves results together into a single Table
                 barcodes_coordinates.write(
@@ -857,7 +815,9 @@ def segment_masks(
 
                 # gathers results from different barcodes and rois
                 if label == "barcode":
-                    barcodes_coordinates = vstack([barcodes_coordinates, output])
+                    barcodes_coordinates = vstack(
+                        [barcodes_coordinates, output], metadata_conflicts="silent"
+                    )
                     barcodes_coordinates.write(
                         barcode_out_file, format="ascii.ecsv", overwrite=True
                     )
@@ -1066,6 +1026,7 @@ def _deblend_3d_segmentation(binary):
     binary = binary > 0
     print_log(" > Constructing distance matrix from 3D binary mask...")
 
+    # Nearest background voxels can lie outside an individual chunk.
     distance = ndi.distance_transform_edt(binary)
 
     print_log(" > Deblending sources in 3D by watersheding...")
@@ -1117,7 +1078,7 @@ def _deblend_3d_segmentation_advanced(binary):
     Split touching 3D objects using a two-step watershed approach.
 
     Steps:
-    1. Global watershed on distance transform to separate main objects.
+    1. Global watershed seeded once per distance-maximum plateau.
     2. Refined watershed on elongated objects to split merged spots.
 
     Parameters
@@ -1136,6 +1097,7 @@ def _deblend_3d_segmentation_advanced(binary):
 
     # First watershed
     print_log(" > Deblending sources in 3D by watersheding (part 1)...")
+    # Nearest background voxels can lie outside an individual chunk.
     distance = ndi.distance_transform_edt(binary)
 
     coords_1 = peak_local_max(
@@ -1212,6 +1174,9 @@ def _deblend_3d_segmentation_advanced(binary):
 
         footprint_values = round(np.mean(normal_size_object))
 
+        # Elongation is independent evidence of merged spots: here spaced
+        # seeds along a ridge remain useful, unlike in the initial watershed.
+        # scikit-image 0.26 orders equal peaks stably in coordinate order.
         # Second watershed (elongated objects only)
         elongated_distance = ndi.distance_transform_edt(elongated_mask)
 

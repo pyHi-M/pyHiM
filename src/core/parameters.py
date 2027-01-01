@@ -511,6 +511,10 @@ class RegistrationParams:
 class SegmentationParams:
     """segmentedObjects section of parameters.json parameter file."""
 
+    mask_3d_method: str = "stardist"
+    cellpose: Dict = field(default_factory=dict)
+    spotiflow: Dict = field(default_factory=dict)
+
     # pylint: disable=invalid-name
     mask_2d_folder: str = set_default(
         "mask_2d_folder", "mask_2d"
