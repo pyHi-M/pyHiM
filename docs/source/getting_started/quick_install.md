@@ -48,10 +48,19 @@ bash install_pyhim_uv.sh .venv-gpu cu128
 source .venv-gpu/bin/activate
 ```
 
-Use an unused environment path, such as `.venv-gpu` or `.venv-pyhim`. The
-installers refuse to overwrite existing paths. Activate the chosen environment
-in each new terminal before running pyHiM. Activation makes the installed
-commands available without edits to shell startup files.
+### Environment activation
+
+Activate the chosen environment in each new terminal before running pyHiM. 
+
+Activation makes the installed commands available without edits to shell startup files.
+
+For instance, for a default installation:
+
+```bash
+source .venv/bin/activate
+```
+
+Change `.venv` to other environment names when needed (see above non-default installations).
 
 ## Check the installation
 

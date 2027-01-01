@@ -6,7 +6,7 @@ Code and issues are hosted on GitHub in [pyHi-M/pyHiM repository](https://github
 
 If you want to contribute with code, checkout: [development process page](./dev_process.md).
 
-If you develop *pyHiM*, you will need to install apiFISH using the following guide: [how work with apiFISH](./work_with_apifish.md).
+If you develop *pyHiM*, you will need to install apiFISH using the following guide: [how to work with apiFISH](./work_with_apifish.md).
 
 ## Development editor
 
