@@ -1,79 +1,86 @@
 # Installation
 
-|OS|Linux|Windows|Mac|
-|:-:|:-:|:-:|:-:|
-|**compatibility**|Yes|Yes|Yes|
+Install [Git](https://git-scm.com/downloads) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) first. The commands
+below use Bash on Linux x86_64.
 
-
-The following instructions use [Git](https://git-scm.com/downloads) and [uv](https://docs.astral.sh/uv/getting-started/installation/) to install pyHiM from the development branch and setup the environment.
-
-## Install using the pyHiM repository
-
-Use git to clone the pyHiM repository locally:
+## Clone pyHiM
 
 ```bash
-export REPOSITORIES="$HOME/Repositories"
-mkdir -p $REPOSITORIES
-
-export PYHIM="$REPOSITORIES/pyHiM"
-mkdir -p $PYHIM
+mkdir -p "$HOME/Repositories"
+cd "$HOME/Repositories"
 git clone --branch development https://github.com/pyHi-M/pyHiM.git
+cd pyHiM
 ```
 
-Setup environment variables by editing your $HOME/.bashrc. In a terminal, use nano as follows:
+If you already have the desired version checked out, open a terminal in that
+repository and run one of the installers below.
+
+## Choose an environment
+
+### CPU with Cellpose and Spotiflow
+
+This is the default installation. It includes StarDist, Cellpose 3 and
+Spotiflow. uv provides Python 3.11 when needed.
 
 ```bash
-nano $HOME/.bashrc
-```
-
-Add the following lines to the end so that you don't need to set these up everytime you run pyHiM:
-
-```sh
-export PATH="$PATH:$PYHIM/src"
-export PATH="$PATH:$PYHIM/src/toolbox/file_handling"
-export PATH="$PATH:$PYHIM/src/postProcessing"
-export PYTHONPATH="$PYTHONPATH:$PYHIM/src"
-export MPLBACKEND=agg
-```
-
-## Create environement
-
-### CPU environments
-
-Use uv to create an environment that runs pyHiM using only the CPU:
-
-```bash
-bash install_pyhim_standard_uv.sh .venv
+bash install_pyhim_uv.sh
 source .venv/bin/activate
 ```
 
-### GPU environments
+### CPU without Cellpose or Spotiflow
 
-If you want to use an NVIDIA GPU (e.g. for Stardist, Cellpose or Spotiflow), install the environment as follows:
+Choose this option to use StarDist and the built-in spot detector without
+installing Cellpose or Spotiflow.
+
+```bash
+bash install_pyhim_standard_uv.sh .venv-standard
+source .venv-standard/bin/activate
+```
+
+### NVIDIA GPU with Cellpose or Spotiflow
+
+Choose a compatible CUDA environment and follow the GPU setup and verification
+instructions. [Environment](../contributor/dev_env.md#verify-and-run-on-nvidia-gpus)
 
 ```bash
 bash install_pyhim_uv.sh .venv-gpu cu128
-# Alternative for older GPUs: bash install_pyhim_uv.sh .venv-gpu cu118
 source .venv-gpu/bin/activate
 ```
 
-You can also give the installer different, unused environment names, for example `bash install_pyhim_uv.sh .venv-pyhim`. With this procedure, existing environemnts will not be overwriten.
+Use an unused environment path, such as `.venv-gpu` or `.venv-pyhim`. The
+installers refuse to overwrite existing paths. Activate the chosen environment
+in each new terminal before running pyHiM. Activation makes the installed
+commands available without edits to shell startup files.
 
-More instructions on setting up CUDA-compatible environments can be found in [Environment](../contributor/dev_env.md). 
+## Check the installation
 
-### Environment without cellpose/ spotiflow support
-
-For a CPU environment without Cellpose or Spotiflow, run the following from the repository root instead:
+With the environment active, check that pyHiM starts and that the dependencies
+are compatible:
 
 ```bash
-env -u PYTHONPATH uv pip check --python .venv/bin/python
+env -u PYTHONPATH pyhim --help
+uv pip check --python "$(command -v python)"
+```
+
+If you set `PYTHONPATH` for an older installation, `env -u PYTHONPATH` clears
+it for this command so Python uses the selected environment.
+
+To run the tests, initialize the dataset submodule from the repository root:
+
+```bash
+git submodule update --init --recursive
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg python -m pytest tests/ -q
 ```
 
 ## Environment for Python 3.9 (older versions of pyHiM)
 
-To use pyHiM versions with Python 3.9:
+To use an older version of pyHiM with Python 3.9, install it in a separate checkout:
 
 ```bash
+cd "$HOME/Repositories"
+git clone --branch master https://github.com/pyHi-M/pyHiM.git pyHiM-py39
+cd pyHiM-py39
 uv python install 3.9
 uv venv --python 3.9 .venv-py39
 env -u PYTHONPATH uv pip install --python .venv-py39/bin/python \
@@ -82,25 +89,12 @@ env -u PYTHONPATH uv pip install --python .venv-py39/bin/python \
 env -u PYTHONPATH uv pip check --python .venv-py39/bin/python
 ```
 
-The two checkouts can share a parent folder. Activate the environment belonging to the version you want to run. Separate checkouts keep both versions available at the same time: an editable environment uses the source in its checkout, so switching branches in a shared checkout changes the code seen by both environments. Do not run the old `master` installer over an existing `.venv`; it deletes that directory.
-
-### Checking installation
-
-To check the installation and run the test suite, use the installed environment from the repository root:
+Activate the environment from the checkout for the version you want to run:
 
 ```bash
-# verify pyHiM can be invoked
-source .venv/bin/activate
+source .venv-py39/bin/activate
 env -u PYTHONPATH pyhim --help
-
-# install the test dataset
-git submodule update --init --recursive
-
-# run the unit tests
-env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 MPLBACKEND=Agg .venv/bin/python -m pytest tests/ -q
 ```
-
-Replace `.venv` with your environment path if you chose another one. The submodule contains the test dataset. `env -u PYTHONPATH` prevents an older checkout in `PYTHONPATH` from overriding the installed code.
 
 ## Downloading and configuring AI models
 
@@ -110,10 +104,12 @@ pyHiM includes its trained StarDist models in `src/stardist_models`. The default
 
 ### Cellpose and Spotiflow models
 
-Activate your pyHiM environment and choose writable model directories before starting pyHiM or a notebook:
+With your Cellpose and Spotiflow environment active, you can choose writable
+cache paths. Set these variables before starting pyHiM or launching Jupyter.
+If you leave them unset, both packages use their default caches under your home
+directory.
 
 ```bash
-source .venv/bin/activate
 export CELLPOSE_LOCAL_MODELS_PATH="$HOME/.cache/pyhim-cellpose/models"
 export SPOTIFLOW_CACHE_DIR="$HOME/.cache/pyhim-spotiflow"
 mkdir -p "$CELLPOSE_LOCAL_MODELS_PATH" "$SPOTIFLOW_CACHE_DIR"
@@ -121,14 +117,16 @@ mkdir -p "$CELLPOSE_LOCAL_MODELS_PATH" "$SPOTIFLOW_CACHE_DIR"
 
 To keep these settings for new terminals, add the two `export` lines to `~/.bashrc` for Bash or `~/.zshrc` for Zsh. Open a new terminal or source the file afterward. For batch jobs, add the exports to the job script. Restart notebook kernels after changing their environment.
 
-Download and check the default Cellpose and Spotiflow models with:
+Download and load the models you plan to use. This example fetches both Cellpose
+models. Remove a name from the list if you only need one.
 
 ```bash
 # Cellpose
 env -u PYTHONPATH CUDA_VISIBLE_DEVICES=-1 python - <<'PYCODE'
 from cellpose import models
-model = models.CellposeModel(gpu=False, model_type="nuclei")
-print("Cellpose weights:", model.pretrained_model)
+for name in ("nuclei", "cyto3"):
+    model = models.CellposeModel(gpu=False, model_type=name)
+    print(name, model.pretrained_model)
 PYCODE
 
 # Spotiflow
@@ -138,5 +136,12 @@ Spotiflow.from_pretrained("smfish_3d", map_location="cpu")
 print("Spotiflow smfish_3d loaded")
 PYCODE
 ```
+
+The same cached weights work on CPU and GPU. Spotiflow's `map_location="cpu"`
+and Cellpose's `gpu=False` let you load and check the models on CPU during
+download. For GPU inference, activate your CUDA environment, keep the same cache
+paths, and set `cellpose.device` or `spotiflow.device` to `"cuda"` in
+`parameters.json`. To switch Cellpose models, set `cellpose.model_type` to
+`"nuclei"` or `"cyto3"`.
 
 See the [Cellpose](tutorials/cellpose.md) and [Spotiflow](tutorials/spotiflow.md) tutorials for complete `parameters.json` settings and run instructions.

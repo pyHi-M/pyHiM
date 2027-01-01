@@ -21,15 +21,40 @@ The development editor choice is up to you, we list here two editors suitable fo
 
 ## Verify and run on NVIDIA GPUs
 
-Activate the CUDA environment and check the driver and PyTorch installation.
-If a scheduler assigns the GPU, retain its `CUDA_VISIBLE_DEVICES` value. Otherwise,
-optionally set it to an appropriate GPU UUID shown by `nvidia-smi -L`.
+### Install and activate a CUDA environment
+
+Use the `cu128` environment for CUDA 12.8, including Blackwell GPUs. Use
+`cu118` for compatible older GPUs. Both require a compatible NVIDIA driver.
+For CUDA 12.8 GA, use driver 570.26 or newer. From the repository root, activate
+the environment you created in the [installation guide](../getting_started/quick_install.md#nvidia-gpu-with-cellpose-or-spotiflow):
 
 ```bash
 source .venv-gpu/bin/activate
 nvidia-smi
+```
 
-# Optional outside a scheduler: export CUDA_VISIBLE_DEVICES="GPU-YOUR-GPU-UUID"
+### Select a GPU
+
+If a scheduler assigns your GPU, use its `CUDA_VISIBLE_DEVICES` setting. On an
+unmanaged machine, list the devices and copy the full UUID of the GPU you want:
+
+```bash
+nvidia-smi --query-gpu=index,name,uuid --format=csv
+# Replace the placeholder with the UUID from the listing, including GPU-.
+export CUDA_VISIBLE_DEVICES="GPU-your-uuid"
+```
+
+Run the export in the same terminal or job script that launches pyHiM. When only
+one GPU is visible, PyTorch calls it `cuda:0` regardless of its host index.
+On an unmanaged machine, use `unset CUDA_VISIBLE_DEVICES` to restore access to
+all GPUs if you previously set it. A value of `-1` hides the GPUs.
+
+### Verify PyTorch on the selected GPU
+
+Run this check in the same terminal. It prints the selected device and tests
+2D and 3D GPU operations. The library path changes apply only to this check.
+
+```bash
 env -u PYTHONPATH -u LD_LIBRARY_PATH -u LD_PRELOAD python - <<'PYCODE'
 import torch
 
@@ -49,22 +74,40 @@ for ndim in (2, 3):
 PYCODE
 ```
 
-These checks confirm PyTorch can execute simple operations on the selected GPU;
-they do not verify model accuracy or the full pyHiM pipeline. Next, with models
-cached and `parameters.json` configured as above, run on a representative dataset:
+### Configure and run pyHiM
+
+Download the models and set the cache paths in the terminal or job script that
+will run pyHiM. [Model setup](../getting_started/quick_install.md#downloading-and-configuring-ai-models)
+
+Merge these entries into the existing `common.segmentedObjects` object in
+`parameters.json`. Set the entries for the backend you use, and check any label
+overrides for conflicting settings.
+
+```json
+{
+  "mask_3d_method": "cellpose",
+  "cellpose": {"device": "cuda"},
+  "3Dmethod": "spotiflow",
+  "spotiflow": {"device": "cuda"}
+}
+```
+
+`"cuda"` requires a GPU. Use `"auto"` to allow CPU fallback if CUDA is
+unavailable, or `"cpu"` to force CPU use.
+
+For these CLI runs, set `PYHIM_TENSORFLOW_CPU=1` to keep TensorFlow and StarDist
+on CPU while Cellpose and Spotiflow use PyTorch on the GPU. The CUDA installer
+provides the PyTorch runtime. TensorFlow GPU execution requires a separate
+compatible setup. `MPLBACKEND=Agg` enables plotting on a headless machine.
+Activate the CUDA environment and set these variables before starting pyHiM.
+The CLI configures its CUDA library paths for the selected PyTorch backend.
 
 ```bash
-# Keep TensorFlow on CPU while PyTorch uses the selected GPU.
 export PYHIM_TENSORFLOW_CPU=1
 env -u PYTHONPATH MPLBACKEND=Agg pyhim -F /absolute/path/to/dataset -C mask_3d
 env -u PYTHONPATH MPLBACKEND=Agg pyhim -F /absolute/path/to/dataset -C localize_3d
 ```
 
-To verify the GPU is being used, watch `nvidia-smi` during inference and check each backend's logged device.
-
-### TensorFlow and StarDist
-
-The CUDA environments support PyTorch inference for Cellpose and Spotiflow.
-Set `PYHIM_TENSORFLOW_CPU=1` for these pyHiM CLI runs so TensorFlow and StarDist
-stay on CPU.
-
+Run the command for your backend on a dataset with the required preprocessing
+outputs. Confirm the backend logs report `cuda` and monitor GPU usage with
+`nvidia-smi` in another terminal. Repeat the check on each GPU type you use.

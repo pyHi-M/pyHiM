@@ -1,45 +1,25 @@
 # Developer installation
 
-Follow the [installation guide](../getting_started/quick_install.md) to create the default environment.
+Clone pyHiM and create an environment using the
+[installation guide](../getting_started/quick_install.md). Activate that
+environment and run the commands below from the repository root. The installer
+uses an editable installation, so Python source changes are picked up when you
+run pyHiM again.
 
-## Contributor tools
-
-Install pre-commit into your chosen development environment and activate it before:
+## Set up pre-commit
 
 ```bash
+uv pip install --python "$(command -v python)" pre-commit
+pre-commit --version
 pre-commit install
 pre-commit run --all-files
 ```
 
+`pre-commit install` enables the checks for future commits in this checkout.
+Run `pre-commit run --all-files` to check your changes before committing.
+
 ## Build documentation locally
 
-Use the [documentation build](build_doc.md#build-locally)
-from the repository root:
-
-```bash
-bash build_doc.sh
-```
-
-Run these commands from the repository root and open `docs/build/html/index.html`
-to inspect the result. CI and Read the Docs use the same pinned requirements.
-
-## Step to setup pre-commit in local
-- environment installation
-  `pip install pre-commit`
-
-- check if it's well installed
-  `pre-commit --version`
-
-- install command of the file ".pre-commit-config.yaml" inside ".git/hooks/pre-commit"
-  `pre-commit install`
-
-- fix strange issue or warning
-  `pre-commit autoupdate --repo https://github.com/pre-commit/pre-commit-hooks`
-
-- test pre-commit without any commit
-  `pre-commit run --all-files`
-
-- Update pre-commit file
-  - `pre-commit clean`
-  - `pre-commit autoupdate`
-  - `pre-commit install`
+Use a separate documentation environment. Install Pandoc and follow the
+[local documentation build instructions](build_doc.md#build-locally). Open
+`docs/build/html/index.html` to inspect the result.
